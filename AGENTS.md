@@ -13,8 +13,10 @@ and 12, Chromium, Firefox and WebKit) in `e2e/`, and benchmarks in `bench/`.
 
 ## Checks
 
-- `pnpm verify` runs format, lint, types, unit tests, the build and the size
-  budgets in `scripts/check-size.mjs`. CI runs it on every PR.
+- `pnpm verify` runs format, lint, Mermaid lint (`pnpm lint:mermaid`: the
+  diagrams in the Markdown files, checked by `@mermaid-lint/cli`), types, unit
+  tests, the build and the size budgets in `scripts/check-size.mjs`. CI runs it
+  on every PR.
 - `pnpm test:e2e` runs the browser tests. Run it for any change that affects
   behaviour in the browser.
 - `pnpm bench` measures copying, scanning, opening and size. For a performance

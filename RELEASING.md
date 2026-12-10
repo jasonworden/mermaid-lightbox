@@ -14,6 +14,16 @@ To release changes that are already on `main` under "Unreleased", open a PR with
 
 The workflow runs when `package.json` changes on `main`. If that version is not on npm yet, it runs `pnpm verify`, publishes, then creates the `vX.Y.Z` tag and a GitHub Release with generated notes.
 
+```mermaid
+flowchart TD
+  merge["PR with a version bump merges to main"] --> run["release.yml runs"]
+  run --> onNpm{"Is this version on npm?"}
+  onNpm -->|No| verify["pnpm verify"]
+  verify --> publish["Publish with trusted publishing (OIDC) and provenance"]
+  publish --> tag["Create the vX.Y.Z tag and GitHub Release"]
+  onNpm -->|Yes| tag
+```
+
 Check the result:
 
 ```bash
