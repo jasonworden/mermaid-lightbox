@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.0
+
 - A framework that replaces a diagram's `class` attribute, as Vue and React do when a class binding changes, no longer leaves it without the classes that position its Enlarge button. The library now watches `class` changes on diagrams and their figures as well as added and removed elements.
 - With `observe: true`, the page is scanned far less often. A scan now runs at most once a frame, and not again for the changes the scan itself made. Changes outside any diagram or its figure no longer cause one. While Mermaid draws 20 diagrams, the scans drop from 501 to 18. An Enlarge button now appears on the frame after its diagram is drawn rather than straight away. `open()` and `refresh()` still act at once.
 - A Vue demo page, `demo/vue.html`, and a browser test against it that re-renders diagrams the ways a framework does.

@@ -150,7 +150,7 @@ Needs Node 26 and pnpm.
 
 The browser tests and benchmarks need Playwright's browsers once: `pnpm exec playwright install`. Each browser test project is named for its browser and Mermaid major, so `pnpm test:e2e --project=firefox-mermaid-11` runs one pair and `--project='*-mermaid-12'` one Mermaid version.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Releases are described in [RELEASING.md](RELEASING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. [AGENTS.md](AGENTS.md) has the project's conventions, including when a pull request bumps the version, and [RELEASING.md](RELEASING.md) how a release is published. Report security problems privately, as [SECURITY.md](SECURITY.md) describes.
 
 ## Licence
 
