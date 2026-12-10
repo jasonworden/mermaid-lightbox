@@ -1,0 +1,130 @@
+# mermaid-lightbox
+
+An Enlarge button and a modal dialog for [Mermaid](https://mermaid.js.org/) diagrams. It works on any page that Mermaid draws SVGs into, whatever built the page.
+
+- **No duplicate IDs.** Mermaid scopes each diagram's CSS and arrowheads to IDs, so a plain copy of the SVG breaks the page's ID uniqueness. The enlarged copy gets its own IDs, and every reference to them is rewritten.
+- **A real dialog.** A native `<dialog>` opened with `showModal()`: focus stays inside, the page behind is inert, Escape closes it and focus returns to the button.
+- **Readable sizes.** The copy is fitted to the dialog between 0.75× and 2× its natural size. A diagram that would need to be smaller scrolls instead, and on phones the dialog is full-screen.
+- **Small.** About 2.8 KB of JavaScript and 1.7 KB of CSS, gzipped. No dependencies.
+
+> **Status:** not published to npm yet. The API may still change before the first release.
+
+## Use
+
+With a bundler:
+
+```js
+import mermaid from "mermaid";
+import { enhanceMermaid } from "mermaid-lightbox";
+import "mermaid-lightbox/style.css";
+
+enhanceMermaid({ selector: "pre.mermaid" });
+await mermaid.run({ querySelector: "pre.mermaid" });
+```
+
+Without one, load the built files:
+
+```html
+<link rel="stylesheet" href="mermaid-lightbox/dist/style.css" />
+<script src="mermaid/dist/mermaid.min.js"></script>
+<script src="mermaid-lightbox/dist/mermaid-lightbox.iife.js"></script>
+<script>
+  MermaidLightbox.enhanceMermaid();
+</script>
+```
+
+Call `enhanceMermaid()` once, before or after Mermaid runs. It watches the page, so diagrams that are drawn, redrawn or added later get a button too.
+
+## Options
+
+| Option               | Default      | What it does                                                                                                                  |
+| -------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `selector`           | `'.mermaid'` | Selects the elements Mermaid draws diagrams into.                                                                             |
+| `root`               | `document`   | Where to look for diagrams.                                                                                                   |
+| `placement`          | `'wrap'`     | `'wrap'` puts the diagram and its button in a new `.mermaid-figure`. `'inside'` adds the button to the diagram's own element. |
+| `closeOn`            | `[]`         | Names of events on `document` that close the dialog, such as your theme toggle's event.                                       |
+| `openOnDiagramClick` | `true`       | Clicking the diagram opens the dialog too, except on a link inside it.                                                        |
+| `observe`            | `true`       | Watch the page with a `MutationObserver`. With `false`, call `refresh()` yourself.                                            |
+| `minScale`           | `0.75`       | Smallest scale a diagram is shown at. Below it the diagram scrolls.                                                           |
+| `maxScale`           | `2`          | Largest scale a diagram is shown at.                                                                                          |
+| `labels`             | `{}`         | Extra diagram names, keyed by the SVG's `aria-roledescription`.                                                               |
+| `text`               | English      | `enlarge(label)`, `enlarged(label)` and `close`: the accessible names, for translation.                                       |
+
+`enhanceMermaid()` returns `{ dialog, refresh(), open(diagram), close(), destroy() }`. `destroy()` removes everything the call added.
+
+The helpers are exported too: `cloneForLightbox(svg)`, `lightboxScale(natural, available, limits?)`, `naturalSize(svg)` and `diagramLabel(svg, custom?)`.
+
+## Labels
+
+The button is named after the diagram: "Enlarge flowchart", "Enlarge sequence diagram". The name comes from the `aria-roledescription` Mermaid sets on the SVG, with "diagram" as the fallback for a type the library doesn't know. Add or change names with `labels`.
+
+## Markup you already have
+
+If a diagram already sits in a `.mermaid-figure` with a `.mermaid-enlarge` button, the library uses them and adds nothing:
+
+```html
+<div class="mermaid-figure">
+  <pre class="mermaid">flowchart LR …</pre>
+  <button
+    type="button"
+    class="mermaid-enlarge"
+    aria-haspopup="dialog"
+    data-label="flowchart"
+    aria-label="Enlarge flowchart"
+  ></button>
+</div>
+```
+
+The button's `data-label` names the diagram. The stylesheet hides the button until the diagram is drawn, so it never shows without JavaScript.
+
+## Frameworks that re-render
+
+The default, `placement: 'wrap'`, moves each diagram into a new wrapper element. That is fine for static HTML and for Markdown-based site generators. Where a framework owns the diagram's place in the page (React, Vue), use `placement: 'inside'`: the button goes inside the element Mermaid draws into, and nothing is moved. Either way, a button that a re-render removes is put back.
+
+Wrapping also changes what the diagram's siblings are, which can affect CSS such as `pre + p`. `placement: 'inside'` avoids that too.
+
+## Styling
+
+Set these custom properties on `:root` or any ancestor. The defaults are system colours, which follow the page's `color-scheme`.
+
+| Property                      | Styles                              |
+| ----------------------------- | ----------------------------------- |
+| `--mermaid-lightbox-bg`       | Panel and Enlarge button background |
+| `--mermaid-lightbox-text`     | Icon and text colour                |
+| `--mermaid-lightbox-border`   | Enlarge button border               |
+| `--mermaid-lightbox-hover`    | Close button background on hover    |
+| `--mermaid-lightbox-backdrop` | Colour behind the panel             |
+| `--mermaid-lightbox-radius`   | Corner radius of the panel          |
+
+The copy in the dialog keeps the colours Mermaid drew it with. If your theme toggle redraws diagrams, pass its event in `closeOn`.
+
+Two Mermaid settings that make enlarged flowcharts read better, as suggestions:
+
+- `flowchart.subGraphTitleMargin` adds space under subgraph titles.
+- Padding on `.edgeLabel p` keeps edge labels off their lines.
+
+## Mermaid versions
+
+Tested against Mermaid 11, with every diagram type it draws. Mermaid 11 builds its internal IDs from the SVG's ID, and the library renames that in one pass. IDs that don't contain the SVG's ID, as in older versions, are renamed one by one with their references, so the copy stays correct either way.
+
+## Develop
+
+Needs Node 26 and pnpm.
+
+| Command          | What it does                                                          |
+| ---------------- | --------------------------------------------------------------------- |
+| `pnpm test`      | Unit tests in happy-dom                                               |
+| `pnpm build`     | Builds `dist/`: ES module, script-tag bundle, types and CSS           |
+| `pnpm test:size` | Checks the built files against their size budgets                     |
+| `pnpm test:e2e`  | Browser tests against the built files in Chromium, Firefox and WebKit |
+| `pnpm bench`     | Timings in Chromium, written to `bench/results.md`                    |
+| `pnpm demo`      | Serves the demo page                                                  |
+| `pnpm verify`    | Formatting, lint, types, unit tests, build and size budget            |
+
+The browser tests and benchmarks need Playwright's browsers once: `pnpm exec playwright install`.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+
+## Licence
+
+MIT

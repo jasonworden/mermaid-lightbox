@@ -1,0 +1,369 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { type EnhanceOptions, type LightboxHandle, enhanceMermaid } from '../src/index';
+
+const RENDERED =
+  '<svg id="mermaid-1" aria-roledescription="flowchart-v2" viewBox="0 0 100 50" style="max-width: 100px;"><a href="#x">link</a></svg>';
+
+/** What Mermaid leaves in a diagram's element once it has drawn it. */
+function render(pre: Element, svg = RENDERED) {
+  pre.setAttribute('data-processed', 'true');
+  pre.innerHTML = svg;
+}
+
+let handle: LightboxHandle | undefined;
+
+/** Options may be a function, for ones that refer to elements in `html`. */
+function setup(html: string, options?: EnhanceOptions | (() => EnhanceOptions)) {
+  document.body.innerHTML = html;
+  handle = enhanceMermaid(typeof options === 'function' ? options() : options);
+  return handle;
+}
+
+const $ = <T extends Element = HTMLElement>(selector: string) =>
+  document.querySelector<T>(selector)!;
+const $$ = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)];
+const dialog = () => $<HTMLDialogElement>('dialog.mermaid-lightbox');
+const inner = () => $('.mermaid-lightbox-inner');
+const enlarge = () => $<HTMLButtonElement>('.mermaid-enlarge');
+const click = (el: Element) => el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+/** Wait for MutationObserver callbacks. */
+const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+afterEach(() => {
+  handle?.destroy();
+  handle = undefined;
+  document.body.innerHTML = '';
+});
+
+describe('enhanceMermaid: creating the button', () => {
+  it('wraps a rendered diagram in a figure with a labelled Enlarge button', () => {
+    setup(`<p>before</p><pre class="mermaid">${RENDERED}</pre><p>after</p>`);
+    const figure = $('.mermaid-figure');
+    expect(figure.previousElementSibling!.textContent).toBe('before');
+    expect(figure.nextElementSibling!.textContent).toBe('after');
+    expect(figure.firstElementChild).toBe($('pre.mermaid'));
+    const button = enlarge();
+    expect(button.parentElement).toBe(figure);
+    expect(button.type).toBe('button');
+    expect(button.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(button.getAttribute('aria-label')).toBe('Enlarge flowchart');
+    expect(figure.hasAttribute('data-mermaid-lightbox-ready')).toBe(true);
+  });
+
+  it('adds nothing to a diagram Mermaid has not drawn yet, then picks it up when it has', async () => {
+    setup('<pre class="mermaid">flowchart LR</pre>');
+    expect($$('.mermaid-enlarge')).toHaveLength(0);
+    expect($$('.mermaid-figure')).toHaveLength(0);
+    render($('pre.mermaid'));
+    await settle();
+    expect($$('.mermaid-enlarge')).toHaveLength(1);
+  });
+
+  it('waits until Mermaid has finished drawing, not just started', async () => {
+    setup('<pre class="mermaid">flowchart LR</pre>');
+    const pre = $('pre.mermaid');
+    // Mermaid draws into a temporary div inside the element first.
+    pre.setAttribute('data-processed', 'true');
+    pre.innerHTML = '<div id="dmermaid-1"><svg id="mermaid-1"><g></g></svg></div>';
+    await settle();
+    expect($$('.mermaid-enlarge')).toHaveLength(0);
+    click(pre.querySelector('svg')!);
+    expect(dialog().open).toBe(false);
+    render(pre);
+    await settle();
+    expect($$('.mermaid-enlarge')).toHaveLength(1);
+  });
+
+  it('finds a finished diagram that sits deeper inside its element', () => {
+    setup(`<div class="mermaid"><div class="frame">${RENDERED}</div></div>`);
+    expect($$('.mermaid-enlarge')).toHaveLength(1);
+  });
+
+  it('finds diagrams added to the page later', async () => {
+    setup('<main></main>');
+    $('main').innerHTML = `<div class="mermaid">${RENDERED}</div>`;
+    await settle();
+    expect($$('.mermaid-figure > .mermaid-enlarge')).toHaveLength(1);
+  });
+
+  it('puts back a button that a re-render removed', async () => {
+    setup(`<pre class="mermaid">${RENDERED}</pre>`);
+    enlarge().remove();
+    await settle();
+    expect($$('.mermaid-enlarge')).toHaveLength(1);
+  });
+
+  it('removes its wrapper when the diagram inside is replaced, and wraps the new one', async () => {
+    setup(`<main><pre class="mermaid">${RENDERED}</pre></main>`);
+    $('pre.mermaid').remove();
+    $('main').insertAdjacentHTML('beforeend', `<pre class="mermaid">${RENDERED}</pre>`);
+    await settle();
+    expect($$('.mermaid-figure')).toHaveLength(1);
+    expect($$('.mermaid-enlarge')).toHaveLength(1);
+    expect($('.mermaid-figure').contains($('pre.mermaid'))).toBe(true);
+  });
+
+  it('settles: a scan with nothing to do changes nothing', async () => {
+    setup(`<pre class="mermaid">${RENDERED}</pre>`);
+    await settle();
+    const before = document.body.innerHTML;
+    let mutations = 0;
+    const observer = new MutationObserver((records) => (mutations += records.length));
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+    handle!.refresh();
+    await settle();
+    observer.disconnect();
+    expect(mutations).toBe(0);
+    expect(document.body.innerHTML).toBe(before);
+  });
+
+  it('does not watch the page with observe: false, until refresh() is called', async () => {
+    const lightbox = setup('<pre class="mermaid">flowchart LR</pre>', { observe: false });
+    render($('pre.mermaid'));
+    await settle();
+    expect($$('.mermaid-enlarge')).toHaveLength(0);
+    lightbox.refresh();
+    expect($$('.mermaid-enlarge')).toHaveLength(1);
+  });
+
+  it('uses a custom selector and root', () => {
+    setup(
+      `<div id="a"><div class="diagram">${RENDERED}</div></div>
+       <div id="b"><div class="diagram">${RENDERED.replace('mermaid-1', 'mermaid-2')}</div></div>`,
+      () => ({ selector: '.diagram', root: document.getElementById('b')! }),
+    );
+    expect($$('#a .mermaid-enlarge')).toHaveLength(0);
+    expect($$('#b .mermaid-enlarge')).toHaveLength(1);
+    click($('#a .diagram'));
+    expect(dialog().open).toBe(false);
+    click($('#b .diagram'));
+    expect(dialog().open).toBe(true);
+  });
+
+  it('labels each diagram from its type, with "diagram" as the fallback', () => {
+    setup(
+      `<pre class="mermaid">${RENDERED.replace('flowchart-v2', 'sequence')}</pre>
+       <pre class="mermaid">${RENDERED.replace('flowchart-v2', 'mystery')}</pre>
+       <pre class="mermaid">${RENDERED.replace('flowchart-v2', 'wardley')}</pre>`,
+      { labels: { wardley: 'Wardley map' } },
+    );
+    expect($$('.mermaid-enlarge').map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Enlarge sequence diagram',
+      'Enlarge diagram',
+      'Enlarge Wardley map',
+    ]);
+  });
+
+  it('relabels the button when the diagram is redrawn as another type', async () => {
+    setup(`<pre class="mermaid">${RENDERED}</pre>`);
+    render($('pre.mermaid'), RENDERED.replace('flowchart-v2', 'pie'));
+    await settle();
+    expect(enlarge().getAttribute('aria-label')).toBe('Enlarge pie chart');
+  });
+
+  it('uses replacement text for accessible names', () => {
+    setup(`<pre class="mermaid">${RENDERED}</pre>`, {
+      text: {
+        enlarge: (label) => `Agrandir : ${label}`,
+        enlarged: (label) => `${label}, agrandi`,
+        close: 'Fermer',
+      },
+    });
+    expect(enlarge().getAttribute('aria-label')).toBe('Agrandir : flowchart');
+    expect($('.mermaid-lightbox-close').getAttribute('aria-label')).toBe('Fermer');
+    click(enlarge());
+    expect(dialog().getAttribute('aria-label')).toBe('flowchart, agrandi');
+  });
+});
+
+describe("enhanceMermaid: placement 'inside'", () => {
+  const options: EnhanceOptions = { placement: 'inside' };
+
+  it("adds the button to the diagram's own element and moves nothing", () => {
+    setup(`<main><pre class="mermaid">${RENDERED}</pre></main>`, options);
+    expect($$('.mermaid-figure')).toHaveLength(0);
+    expect($('pre.mermaid').parentElement).toBe($('main'));
+    expect(enlarge().parentElement).toBe($('pre.mermaid'));
+    expect($('pre.mermaid').classList.contains('mermaid-lightbox-host')).toBe(true);
+  });
+
+  it('puts the button back after Mermaid redraws the diagram', async () => {
+    setup(`<pre class="mermaid">${RENDERED}</pre>`, options);
+    render($('pre.mermaid'));
+    expect($$('.mermaid-enlarge')).toHaveLength(0);
+    await settle();
+    expect($$('.mermaid-enlarge')).toHaveLength(1);
+  });
+
+  it('opens from the button and returns focus to it', () => {
+    setup(`<pre class="mermaid">${RENDERED}</pre>`, options);
+    click(enlarge());
+    expect(dialog().open).toBe(true);
+    expect(inner().querySelector('.mermaid-enlarge')).toBeNull();
+    handle!.close();
+    expect(document.activeElement).toBe(enlarge());
+  });
+});
+
+describe('enhanceMermaid: markup that is already on the page', () => {
+  const FIGURE = (content: string) => `
+    <div class="mermaid-figure">
+      <pre class="mermaid">${content}</pre>
+      <button type="button" class="mermaid-enlarge" aria-haspopup="dialog" data-label="topology map" aria-label="Enlarge topology map"></button>
+    </div>`;
+
+  it('uses the existing figure and button, and keeps the label they give', () => {
+    setup(FIGURE(RENDERED));
+    expect($$('.mermaid-figure')).toHaveLength(1);
+    expect($$('.mermaid-enlarge')).toHaveLength(1);
+    expect(enlarge().getAttribute('aria-label')).toBe('Enlarge topology map');
+    click(enlarge());
+    expect(dialog().getAttribute('aria-label')).toBe('Enlarged topology map');
+  });
+
+  it('marks the figure ready only once the diagram is drawn', async () => {
+    setup(FIGURE('flowchart LR'));
+    const figure = $('.mermaid-figure');
+    expect(figure.hasAttribute('data-mermaid-lightbox-ready')).toBe(false);
+    click(enlarge());
+    expect(dialog().open).toBe(false);
+    render($('pre.mermaid'));
+    await settle();
+    expect(figure.hasAttribute('data-mermaid-lightbox-ready')).toBe(true);
+    $('pre.mermaid').innerHTML = 'flowchart LR';
+    await settle();
+    expect(figure.hasAttribute('data-mermaid-lightbox-ready')).toBe(false);
+  });
+
+  it('leaves the existing markup in place on destroy()', () => {
+    setup(FIGURE(RENDERED)).destroy();
+    handle = undefined;
+    expect($$('.mermaid-figure > .mermaid-enlarge')).toHaveLength(1);
+    expect($('.mermaid-figure').hasAttribute('data-mermaid-lightbox-ready')).toBe(false);
+  });
+});
+
+describe('enhanceMermaid: the dialog', () => {
+  const PAGE = `<pre class="mermaid">${RENDERED}</pre>`;
+
+  it('opens from the Enlarge button with a renamed copy of the diagram', () => {
+    setup(PAGE);
+    click(enlarge());
+    expect(dialog().open).toBe(true);
+    const copy = inner().querySelector('svg')!;
+    expect(copy.id).toBe('mermaid-1-lightbox');
+    expect(copy.style.maxWidth).toBe('none');
+    expect(document.querySelectorAll('#mermaid-1')).toHaveLength(1);
+  });
+
+  it("names the dialog after the diagram's type", () => {
+    setup(PAGE);
+    click(enlarge());
+    expect(dialog().getAttribute('aria-label')).toBe('Enlarged flowchart');
+  });
+
+  it('opens when the diagram itself is clicked', () => {
+    setup(PAGE);
+    click($('pre.mermaid svg'));
+    expect(dialog().open).toBe(true);
+  });
+
+  it('does not open when a link inside a diagram is clicked', () => {
+    setup(PAGE);
+    click($('pre.mermaid a'));
+    expect(dialog().open).toBe(false);
+  });
+
+  it('opens only from the button with openOnDiagramClick: false', () => {
+    setup(PAGE, { openOnDiagramClick: false });
+    expect($('.mermaid-figure').classList.contains('mermaid-lightbox-clickable')).toBe(false);
+    click($('pre.mermaid svg'));
+    expect(dialog().open).toBe(false);
+    click(enlarge());
+    expect(dialog().open).toBe(true);
+  });
+
+  it('closes from the close button, empties the copy and returns focus to Enlarge', () => {
+    setup(PAGE);
+    enlarge().focus();
+    click(enlarge());
+    click($('.mermaid-lightbox-close'));
+    expect(dialog().open).toBe(false);
+    expect(inner().childElementCount).toBe(0);
+    expect(document.activeElement).toBe(enlarge());
+  });
+
+  it('returns focus to Enlarge after opening from a click on the diagram', () => {
+    setup(PAGE);
+    click($('pre.mermaid'));
+    dialog().close();
+    expect(document.activeElement).toBe(enlarge());
+  });
+
+  it('keeps a reopened diagram when the previous close event arrives late', () => {
+    // Browsers fire `close` asynchronously, so it can land after a reopen.
+    setup(PAGE);
+    click(enlarge());
+    dialog().dispatchEvent(new Event('close'));
+    expect(dialog().open).toBe(true);
+    expect(inner().querySelector('svg')).not.toBeNull();
+  });
+
+  it('closes when the backdrop is clicked, but not the panel', () => {
+    setup(PAGE);
+    click(enlarge());
+    click($('.mermaid-lightbox-panel'));
+    expect(dialog().open).toBe(true);
+    click(dialog());
+    expect(dialog().open).toBe(false);
+  });
+
+  it('closes on the events named in closeOn', () => {
+    setup(PAGE, { closeOn: ['theme-change'] });
+    click(enlarge());
+    document.dispatchEvent(new CustomEvent('theme-change'));
+    expect(dialog().open).toBe(false);
+  });
+
+  it('does not treat the copy in the dialog as a diagram to enhance', async () => {
+    // `svg` matches the copy as well as the original.
+    setup(`<div class="chart">${RENDERED}</div>`, { selector: '.chart, .mermaid-lightbox-inner' });
+    click(enlarge());
+    await settle();
+    expect($$('.mermaid-enlarge')).toHaveLength(1);
+    click(inner().querySelector('svg')!);
+    expect(inner().querySelectorAll('svg')).toHaveLength(1);
+  });
+
+  it('opens and closes through the returned handle', () => {
+    const lightbox = setup(PAGE);
+    expect(lightbox.dialog).toBe(dialog());
+    lightbox.open($('pre.mermaid'));
+    expect(dialog().open).toBe(true);
+    lightbox.close();
+    expect(dialog().open).toBe(false);
+  });
+});
+
+describe('enhanceMermaid: destroy()', () => {
+  it('restores the page and stops responding', async () => {
+    const html = `<main><p>before</p><pre class="mermaid">${RENDERED}</pre><p>after</p></main>`;
+    const lightbox = setup(html, { closeOn: ['theme-change'] });
+    click(enlarge());
+    lightbox.destroy();
+    handle = undefined;
+    expect(document.querySelector('dialog')).toBeNull();
+    expect(document.body.innerHTML).toBe(html);
+    $('main').insertAdjacentHTML('beforeend', `<pre class="mermaid">${RENDERED}</pre>`);
+    await settle();
+    expect($$('.mermaid-enlarge')).toHaveLength(0);
+  });
+
+  it("restores the page with placement 'inside'", () => {
+    const html = `<pre class="mermaid">${RENDERED}</pre>`;
+    setup(html, { placement: 'inside' }).destroy();
+    handle = undefined;
+    expect($('pre.mermaid').className).toBe('mermaid');
+    expect($$('.mermaid-enlarge')).toHaveLength(0);
+  });
+});

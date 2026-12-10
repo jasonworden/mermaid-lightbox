@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>mermaid-lightbox demo</title>
+    <link rel="stylesheet" href="../dist/style.css" />
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        max-width: 44rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        font-family: system-ui, sans-serif;
+        line-height: 1.5;
+      }
+      pre.mermaid {
+        margin: 1.5rem 0;
+        text-align: center;
+      }
+      /* Hide the source until Mermaid has drawn it. */
+      pre.mermaid:not([data-processed]) {
+        visibility: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>mermaid-lightbox</h1>
+    <p>
+      Each diagram gets an Enlarge button in its top-right corner. Click the button or the diagram
+      to open it in a dialog; press Escape, click outside the panel or use the close button to close
+      it.
+    </p>
+
+    <h2>A flowchart</h2>
+    <pre class="mermaid">
+flowchart LR
+  A[Browser] --> B{Cache?}
+  B -- hit --> C[Serve]
+  B -- miss --> D[Origin]
+  D --> C
+    </pre>
+
+    <h2>A sequence diagram</h2>
+    <pre class="mermaid">
+sequenceDiagram
+  participant U as User
+  participant S as Server
+  U->>S: Request
+  S-->>U: Response
+    </pre>
+
+    <h2>A wide flowchart</h2>
+    <p>Too wide to fit a phone at a readable size, so there it scrolls sideways instead.</p>
+    <pre class="mermaid">
+flowchart LR
+  A[Plan] --> B[Design] --> C[Build] --> D[Test] --> E[Review] --> F[Stage] --> G[Release] --> H[Monitor] --> I[Learn]
+    </pre>
+
+    <h2>A pie chart</h2>
+    <pre class="mermaid">
+pie title Page weight
+  "Images" : 62
+  "Scripts" : 23
+  "Styles" : 9
+  "Fonts" : 6
+    </pre>
+
+    <script type="module">
+      import mermaid from '../node_modules/mermaid/dist/mermaid.esm.min.mjs';
+      import { enhanceMermaid } from '../dist/mermaid-lightbox.js';
+
+      const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'default' });
+      enhanceMermaid({ selector: 'pre.mermaid' });
+      await mermaid.run({ querySelector: 'pre.mermaid' });
+    </script>
+  </body>
+</html>

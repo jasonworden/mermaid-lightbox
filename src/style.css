@@ -1,0 +1,175 @@
+/*
+ * mermaid-lightbox
+ *
+ * Colours are custom properties, so set them on :root (or any ancestor) to
+ * match your theme:
+ *
+ *   --mermaid-lightbox-bg        panel and Enlarge button background
+ *   --mermaid-lightbox-text      icon and text colour
+ *   --mermaid-lightbox-border    Enlarge button border
+ *   --mermaid-lightbox-hover     close button background on hover
+ *   --mermaid-lightbox-backdrop  colour behind the panel
+ *   --mermaid-lightbox-radius    corner radius of the panel
+ *
+ * The defaults are system colours, which follow the page's `color-scheme`.
+ */
+
+/* Each diagram and its Enlarge button. The button sits in the diagram's
+   top-right corner: the only cue on touch screens, and the keyboard route. */
+.mermaid-figure,
+.mermaid-lightbox-host {
+  position: relative;
+}
+.mermaid-lightbox-clickable svg {
+  cursor: zoom-in;
+}
+.mermaid-lightbox-clickable svg a {
+  cursor: pointer;
+}
+.mermaid-enlarge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 2rem;
+  height: 2rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid
+    var(--mermaid-lightbox-border, color-mix(in oklab, currentColor 25%, transparent));
+  border-radius: 0.375rem;
+  background: var(--mermaid-lightbox-bg, Canvas);
+  color: var(--mermaid-lightbox-text, CanvasText);
+  opacity: 0.7;
+  cursor: zoom-in;
+}
+.mermaid-enlarge:hover,
+.mermaid-enlarge:focus-visible {
+  opacity: 1;
+}
+/* Nothing to enlarge until Mermaid has drawn the diagram. This matters for a
+   button that is already in the page's markup. */
+.mermaid-figure:not([data-mermaid-lightbox-ready]) > .mermaid-enlarge {
+  display: none;
+}
+
+/* Both icons are masks filled with the text colour, so the buttons need no
+   markup of their own. */
+.mermaid-enlarge::before,
+.mermaid-lightbox-close::before {
+  content: '';
+  flex: none;
+  background-color: currentColor;
+}
+.mermaid-enlarge::before {
+  width: 1rem;
+  height: 1rem;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.mermaid-lightbox-close::before {
+  width: 1.125rem;
+  height: 1.125rem;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+/* High contrast modes replace background colours, which would hide a mask's
+   fill; paint it with the system button text colour instead. */
+@media (forced-colors: active) {
+  .mermaid-enlarge::before,
+  .mermaid-lightbox-close::before {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
+}
+
+/* Enlarged view: a native <dialog> opened with showModal(). The dialog covers
+   the viewport and centres a panel that shrinks to fit the diagram; the script
+   sizes the diagram to fill the space. */
+.mermaid-lightbox {
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 1.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--mermaid-lightbox-text, CanvasText);
+  cursor: zoom-out;
+}
+.mermaid-lightbox[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mermaid-lightbox::backdrop {
+  background: var(--mermaid-lightbox-backdrop, rgb(0 0 0 / 0.75));
+}
+/* Stop the page scrolling behind the dialog. */
+html:has(.mermaid-lightbox[open]) {
+  overflow: hidden;
+}
+.mermaid-lightbox-panel {
+  display: flex;
+  flex-direction: column;
+  row-gap: 0.25rem;
+  box-sizing: border-box;
+  max-width: 100%;
+  max-height: 100%;
+  padding: 0.5rem 1rem 1rem;
+  border-radius: var(--mermaid-lightbox-radius, 0.5rem);
+  background: var(--mermaid-lightbox-bg, Canvas);
+  cursor: auto;
+}
+/* The close button has a row of its own above the diagram, so it never covers
+   a corner of it. The negative margin puts it as far from the panel's right
+   edge as from its top, while the diagram keeps the wider side padding. */
+.mermaid-lightbox-close {
+  align-self: flex-end;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: 0 -0.5rem 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.mermaid-lightbox-close:hover {
+  background: var(--mermaid-lightbox-hover, color-mix(in oklab, currentColor 12%, transparent));
+}
+.mermaid-lightbox-inner {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.mermaid-lightbox-inner > svg {
+  /* Auto margins centre a diagram smaller than the panel without clipping the
+     left edge of one that overflows and scrolls. */
+  flex: none;
+  margin: auto;
+}
+/* Phones: use the whole screen, so a wide diagram stays readable and scrolls. */
+@media (max-width: 639px) {
+  .mermaid-lightbox {
+    padding: 0;
+  }
+  .mermaid-lightbox-panel {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
+}

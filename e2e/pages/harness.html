@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>mermaid-lightbox test page</title>
+    <link rel="stylesheet" href="/dist/style.css" />
+    <style>
+      body {
+        margin: 2rem;
+        font-family: system-ui, sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="main"></main>
+    <!-- Classic scripts, as on a page with no build step. -->
+    <script src="/node_modules/mermaid/dist/mermaid.min.js"></script>
+    <script src="/dist/mermaid-lightbox.iife.js"></script>
+    <script>
+      mermaid.initialize({ startOnLoad: false });
+    </script>
+  </body>
+</html>

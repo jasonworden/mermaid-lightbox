@@ -1,0 +1,93 @@
+import { type Page, expect } from '@playwright/test';
+
+/** What the test page's classic scripts define. */
+interface PageGlobals {
+  mermaid: { run(options?: { nodes?: Element[] }): Promise<void> };
+  MermaidLightbox: {
+    enhanceMermaid(options?: Record<string, unknown>): { destroy(): void };
+  };
+  lightbox?: { destroy(): void };
+}
+
+export const FLOWCHART = `flowchart LR
+  A[Browser] --> B{Cache?}
+  B -- hit --> C[Serve]
+  B -- miss --> D[Origin]
+  D --> C`;
+
+export const WIDE_FLOWCHART = `flowchart LR
+  ${Array.from({ length: 14 }, (_, i) => `N${i}[Step number ${i}]`).join(' --> ')}`;
+
+export async function openHarness(page: Page) {
+  await page.goto('/e2e/pages/harness.html');
+}
+
+/** Add diagrams to the page and have Mermaid draw them. */
+export async function addDiagrams(page: Page, sources: string[], html?: string) {
+  await page.evaluate(
+    async ({ sources, html }) => {
+      const { mermaid } = window as unknown as PageGlobals;
+      const nodes = sources.map((source) => {
+        const holder = document.createElement('div');
+        holder.innerHTML = html ?? '<pre class="mermaid"></pre>';
+        const pre = holder.querySelector('pre')!;
+        pre.textContent = source;
+        document.getElementById('main')!.append(...holder.children);
+        return pre;
+      });
+      await mermaid.run({ nodes });
+    },
+    { sources, html },
+  );
+}
+
+/** Call `enhanceMermaid()` and keep the handle on `window.lightbox`. */
+export async function enhance(page: Page, options: Record<string, unknown> = {}) {
+  await page.evaluate((options) => {
+    const globals = window as unknown as PageGlobals;
+    globals.lightbox = globals.MermaidLightbox.enhanceMermaid(options);
+  }, options);
+}
+
+export const dialog = (page: Page) => page.locator('dialog.mermaid-lightbox');
+
+/**
+ * IDs in the enlarged copy that something outside it also has. (Mermaid repeats
+ * an ID inside some diagrams itself, which the copy can't fix, so this looks
+ * only for clashes the copy would add.)
+ */
+export function clashingIds(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const copy = document.querySelector('.mermaid-lightbox-inner svg')!;
+    const inCopy = new Set([copy, ...copy.querySelectorAll('[id]')].map((el) => el.id));
+    return [...document.querySelectorAll('[id]')]
+      .filter((el) => !copy.contains(el) && inCopy.has(el.id))
+      .map((el) => el.id);
+  });
+}
+
+/** `url(#…)`, `href="#…"` and ARIA references in the enlarged copy that point at nothing in it. */
+export function brokenReferences(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const copy = document.querySelector('.mermaid-lightbox-inner svg')!;
+    const broken: string[] = [];
+    const check = (id: string) => {
+      if (!copy.querySelector(`[id="${CSS.escape(id)}"]`) && copy.id !== id) broken.push(id);
+    };
+    for (const el of [copy, ...copy.querySelectorAll('*')]) {
+      for (const attr of el.attributes) {
+        for (const [, id] of attr.value.matchAll(/url\(["']?#([^)"']+)["']?\)/g)) check(id!);
+        if (attr.localName === 'href' && attr.value.startsWith('#')) check(attr.value.slice(1));
+        if (attr.name === 'aria-labelledby' || attr.name === 'aria-describedby') {
+          attr.value.split(/\s+/).filter(Boolean).forEach(check);
+        }
+      }
+    }
+    return broken;
+  });
+}
+
+export async function expectCleanCopy(page: Page) {
+  expect(await clashingIds(page)).toEqual([]);
+  expect(await brokenReferences(page)).toEqual([]);
+}
