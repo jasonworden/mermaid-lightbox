@@ -65,6 +65,20 @@ Call `enhanceMermaid()` once, before or after Mermaid runs. It watches the page,
 
 The helpers are exported too: `cloneForLightbox(svg)`, `lightboxScale(natural, available, limits?)`, `naturalSize(svg)` and `diagramLabel(svg, custom?)`.
 
+## How it works
+
+```mermaid
+flowchart TD
+  start["enhanceMermaid()"] --> scan["Scan: give each drawn diagram an Enlarge button"]
+  start --> observer["MutationObserver watches the page"]
+  observer -->|"a diagram is drawn, added or re-rendered"| frame["Scan again on the next frame"]
+  frame --> scan
+  scan --> trigger["Click Enlarge, or the diagram itself"]
+  trigger --> clone["cloneForLightbox(svg): copy the SVG and rename every ID and reference to it"]
+  clone --> modal["showModal(): the copy is fitted between minScale and maxScale"]
+  modal -->|"Escape, Close or a closeOn event"| closed["Dialog closes and focus returns to the button"]
+```
+
 ## Labels
 
 The button is named after the diagram: "Enlarge flowchart", "Enlarge sequence diagram". The name comes from the `aria-roledescription` Mermaid sets on the SVG, with "diagram" as the fallback for a type the library doesn't know. Add or change names with `labels`.
@@ -138,15 +152,16 @@ Both versions build their internal IDs from the SVG's ID, and the library rename
 
 Needs Node 26 and pnpm.
 
-| Command          | What it does                                                                                       |
-| ---------------- | -------------------------------------------------------------------------------------------------- |
-| `pnpm test`      | Unit tests in happy-dom                                                                            |
-| `pnpm build`     | Builds `dist/`: ES module, script-tag bundle, types and CSS                                        |
-| `pnpm test:size` | Checks the built files against their size budgets                                                  |
-| `pnpm test:e2e`  | Browser tests against the built files in Chromium, Firefox and WebKit, each with Mermaid 11 and 12 |
-| `pnpm bench`     | Timings in Chromium, written to `bench/results.md`                                                 |
-| `pnpm demo`      | Serves the demo pages locally ([hosted copy](https://jasonworden.com/mermaid-lightbox-demo/))      |
-| `pnpm verify`    | Formatting, lint, types, unit tests, build and size budget                                         |
+| Command             | What it does                                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `pnpm test`         | Unit tests in happy-dom                                                                                            |
+| `pnpm build`        | Builds `dist/`: ES module, script-tag bundle, types and CSS                                                        |
+| `pnpm test:size`    | Checks the built files against their size budgets                                                                  |
+| `pnpm test:e2e`     | Browser tests against the built files in Chromium, Firefox and WebKit, each with Mermaid 11 and 12                 |
+| `pnpm bench`        | Timings in Chromium, written to `bench/results.md`                                                                 |
+| `pnpm demo`         | Serves the demo pages locally ([hosted copy](https://jasonworden.com/mermaid-lightbox-demo/))                      |
+| `pnpm lint:mermaid` | Checks the Mermaid diagrams in the Markdown files with [mermaid-lint](https://github.com/jasonworden/mermaid-lint) |
+| `pnpm verify`       | Formatting, lint, Mermaid lint, types, unit tests, build and size budget                                           |
 
 The browser tests and benchmarks need Playwright's browsers once: `pnpm exec playwright install`. Each browser test project is named for its browser and Mermaid major, so `pnpm test:e2e --project=firefox-mermaid-11` runs one pair and `--project='*-mermaid-12'` one Mermaid version.
 
