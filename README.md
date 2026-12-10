@@ -7,6 +7,8 @@ An Enlarge button and a modal dialog for [Mermaid](https://mermaid.js.org/) diag
 - **Readable sizes.** The copy is fitted to the dialog between 0.75× and 2× its natural size. A diagram that would need to be smaller scrolls instead, and on phones the dialog is full-screen.
 - **Small.** About 2.8 KB of JavaScript and 1.7 KB of CSS, gzipped. No dependencies.
 
+**[Try the demo](https://jasonworden.com/mermaid-lightbox-demo/)** or read [the post that introduces it](https://jasonworden.com/blog/introducing-mermaid-lightbox/).
+
 [![npm](https://img.shields.io/npm/v/mermaid-lightbox)](https://www.npmjs.com/package/mermaid-lightbox)
 [![ci](https://github.com/jasonworden/mermaid-lightbox/actions/workflows/ci.yml/badge.svg)](https://github.com/jasonworden/mermaid-lightbox/actions/workflows/ci.yml)
 
@@ -129,7 +131,7 @@ Needs Node 26 and pnpm.
 | `pnpm test:size` | Checks the built files against their size budgets                                                  |
 | `pnpm test:e2e`  | Browser tests against the built files in Chromium, Firefox and WebKit, each with Mermaid 11 and 12 |
 | `pnpm bench`     | Timings in Chromium, written to `bench/results.md`                                                 |
-| `pnpm demo`      | Serves the demo page                                                                               |
+| `pnpm demo`      | Serves the demo page locally ([hosted copy](https://jasonworden.com/mermaid-lightbox-demo/))       |
 | `pnpm verify`    | Formatting, lint, types, unit tests, build and size budget                                         |
 
 The browser tests and benchmarks need Playwright's browsers once: `pnpm exec playwright install`. Each browser test project is named for its browser and Mermaid major, so `pnpm test:e2e --project=firefox-mermaid-11` runs one pair and `--project='*-mermaid-12'` one Mermaid version.
