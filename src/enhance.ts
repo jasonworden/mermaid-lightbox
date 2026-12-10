@@ -220,16 +220,15 @@ export function enhanceMermaid(options: EnhanceOptions = {}): LightboxHandle {
   doc.addEventListener('click', onClick);
 
   /**
-   * Whether a mutation could have undone what `scan()` set up. A framework that
-   * patches a diagram's or figure's `class` drops the classes added here, and
-   * nothing else on the page may change at the same time.
+   * Whether a mutation could have undone what `scan()` set up. Besides added
+   * and removed elements, that's a framework rewriting the `class` of a figure
+   * or host, which drops the classes added here. Such a rewrite can be the only
+   * change on the page, and it leaves the ready attribute alone.
    */
   const needsScan = (record: MutationRecord) => {
     // Opening the dialog changes the page too; there's nothing to find in it.
     if (lightbox.element.contains(record.target)) return false;
-    if (record.type === 'childList') return true;
-    const el = record.target as Element;
-    return el.matches(selector) || [...el.children].some((child) => child.matches(selector));
+    return record.type === 'childList' || (record.target as Element).hasAttribute(READY);
   };
   const observer = observe
     ? new MutationObserver((records) => {

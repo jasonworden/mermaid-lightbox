@@ -1,5 +1,5 @@
 name: Bug report
-description: Something about the Enlarge button or the dialog doesn't work as described.
+description: Something in mermaid-lightbox doesn't work as the README describes.
 labels: [bug]
 body:
   - type: textarea
