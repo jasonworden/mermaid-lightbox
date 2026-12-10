@@ -30,12 +30,18 @@ jobs:
       - name: Format, lint, types, unit tests, build and size budget
         run: pnpm verify
 
-  # One job per browser and Mermaid major, so they run side by side and each
-  # installs only its own browser. Keep `mermaid` in step with MERMAID_MAJORS in
-  # e2e/helpers.ts; test/ci.test.ts checks it.
+  # One job per browser and Mermaid major, so they run side by side. Keep
+  # `mermaid` in step with MERMAID_MAJORS in e2e/helpers.ts; test/ci.test.ts
+  # checks it.
   browsers:
     name: browsers (${{ matrix.browser }}, mermaid ${{ matrix.mermaid }})
     runs-on: ubuntu-latest
+    # Playwright's image has the browsers and their system libraries, so nothing
+    # is installed per run. Keep its tag at the @playwright/test version in
+    # pnpm-lock.yaml; test/ci.test.ts checks it.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --user 1001
     strategy:
       fail-fast: false
       matrix:
@@ -59,26 +65,6 @@ jobs:
       - name: Build the library
         run: pnpm build
 
-      - name: Read the Playwright version
-        id: playwright
-        run: echo "version=$(pnpm exec playwright --version | tr -d ' ')" >> "$GITHUB_OUTPUT"
-
-      - name: Cache the browser
-        id: browser-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.browser }}
-
-      - name: Install the browser
-        if: steps.browser-cache.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
-
-      # A cached browser still needs its system libraries.
-      - name: Install the browser's system libraries
-        if: steps.browser-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps ${{ matrix.browser }}
-
       - name: Browser tests
         run: pnpm test:e2e --project='${{ matrix.browser }}-mermaid-${{ matrix.mermaid }}'
 
@@ -94,6 +80,12 @@ jobs:
   # own, so it doesn't make a browser job the slowest.
   benchmarks:
     runs-on: ubuntu-latest
+    # Playwright's image has the browsers and their system libraries, so nothing
+    # is installed per run. Keep its tag at the @playwright/test version in
+    # pnpm-lock.yaml; test/ci.test.ts checks it.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --user 1001
     steps:
       - uses: actions/checkout@v7
 
@@ -111,25 +103,6 @@ jobs:
 
       - name: Build the library
         run: pnpm build
-
-      - name: Read the Playwright version
-        id: playwright
-        run: echo "version=$(pnpm exec playwright --version | tr -d ' ')" >> "$GITHUB_OUTPUT"
-
-      - name: Cache the browser
-        id: browser-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
-
-      - name: Install the browser
-        if: steps.browser-cache.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Install the browser's system libraries
-        if: steps.browser-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps chromium
 
       - name: Benchmarks
         run: pnpm bench
