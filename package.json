@@ -1,7 +1,6 @@
 {
   "name": "mermaid-lightbox",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "Framework-agnostic lightbox for Mermaid diagrams: an accessible <dialog> that enlarges a diagram without duplicating IDs.",
   "license": "MIT",
   "author": "Jason Worden",
@@ -20,9 +19,6 @@
     "zoom"
   ],
   "packageManager": "pnpm@10.26.1",
-  "engines": {
-    "node": ">=26"
-  },
   "type": "module",
   "sideEffects": [
     "*.css"
@@ -55,6 +51,7 @@
     "format:check": "prettier --check .",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "prepublishOnly": "pnpm verify",
     "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:size"
   },
   "devDependencies": {

@@ -1,0 +1,124 @@
+name: release
+
+# Publishes to npm when a commit on main changes the version in package.json,
+# then creates the matching tag and GitHub Release. See RELEASING.md.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'package.json'
+  workflow_dispatch:
+
+permissions:
+  contents: write # push the release tag, create the GitHub Release
+  id-token: write # mint the OIDC token npm trusted publishing exchanges
+
+concurrency:
+  group: npm-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      NPM_REGISTRY: https://registry.npmjs.org
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # pnpm version comes from the "packageManager" field in package.json.
+      - uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+
+      # No `cache: pnpm` here. A package.json change that doesn't bump the
+      # version (a dependency update, say) still triggers this workflow; the
+      # version is already published, so the install is skipped, the pnpm
+      # store is never created, and setup-node's cache save would fail the job.
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Inspect release state
+        id: release-state
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="$(node -p "require('./package.json').name")"
+          version="$(node -p "require('./package.json').version")"
+          tag="v${version}"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
+
+          if git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
+            echo "tag_exists=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "tag_exists=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+          if gh release view "${tag}" >/dev/null 2>&1; then
+            echo "release_exists=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "release_exists=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+          if npm view "${name}@${version}" version --registry="${NPM_REGISTRY}" >/dev/null 2>&1; then
+            echo "published=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "published=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      # Trusted publishing is implemented by the npm CLI, which `pnpm publish`
+      # shells out to. An older npm skips the OIDC exchange without a word and
+      # the publish then fails as an unexplained auth error, so fail here with
+      # the real reason instead.
+      - name: Check npm supports trusted publishing
+        if: steps.release-state.outputs.published != 'true'
+        run: |
+          required="11.5.1"
+          actual="$(npm --version)"
+          if [[ "$(printf '%s\n%s\n' "${required}" "${actual}" | sort -V | head -n 1)" != "${required}" ]]; then
+            echo "npm ${actual} is too old for trusted publishing; need >= ${required}." >&2
+            exit 1
+          fi
+          echo "npm ${actual} supports trusted publishing (>= ${required})."
+
+      - name: Install dependencies
+        if: steps.release-state.outputs.published != 'true'
+        run: pnpm install --frozen-lockfile
+
+      # No token: this authenticates by npm trusted publishing. The
+      # `prepublishOnly` script runs `pnpm verify` (format, lint, types, unit
+      # tests, build, size budget) first. pnpm then packs the package, applying
+      # `publishConfig`, and hands the tarball to `npm publish`, which trades
+      # this job's GitHub OIDC token for a short-lived publish credential and
+      # attaches provenance. That only works while the package has a trusted
+      # publisher on npmjs.com naming this repository and `release.yml`, with
+      # direct `npm publish` allowed. A failed exchange is silent: npm carries
+      # on unauthenticated and the publish fails with a plain auth error (E404
+      # or ENEEDAUTH).
+      - name: Publish to npm
+        if: steps.release-state.outputs.published != 'true'
+        run: pnpm publish --access public --no-git-checks
+
+      - name: Create and push release tag
+        if: steps.release-state.outputs.tag_exists != 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "${{ steps.release-state.outputs.tag }}" -m "Release ${{ steps.release-state.outputs.tag }}"
+          git push origin "${{ steps.release-state.outputs.tag }}"
+
+      - name: Create GitHub Release
+        if: steps.release-state.outputs.release_exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.release-state.outputs.tag }}" \
+            --title "${{ steps.release-state.outputs.tag }}" \
+            --generate-notes \
+            --verify-tag
