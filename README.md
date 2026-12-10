@@ -7,7 +7,16 @@ An Enlarge button and a modal dialog for [Mermaid](https://mermaid.js.org/) diag
 - **Readable sizes.** The copy is fitted to the dialog between 0.75× and 2× its natural size. A diagram that would need to be smaller scrolls instead, and on phones the dialog is full-screen.
 - **Small.** About 2.8 KB of JavaScript and 1.7 KB of CSS, gzipped. No dependencies.
 
-> **Status:** not published to npm yet. The API may still change before the first release.
+[![npm](https://img.shields.io/npm/v/mermaid-lightbox)](https://www.npmjs.com/package/mermaid-lightbox)
+[![ci](https://github.com/jasonworden/mermaid-lightbox/actions/workflows/ci.yml/badge.svg)](https://github.com/jasonworden/mermaid-lightbox/actions/workflows/ci.yml)
+
+> **Status:** 0.x. The API may still change before 1.0.
+
+## Install
+
+```bash
+npm install mermaid-lightbox
+```
 
 ## Use
 
@@ -123,7 +132,7 @@ Needs Node 26 and pnpm.
 
 The browser tests and benchmarks need Playwright's browsers once: `pnpm exec playwright install`.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Releases are described in [RELEASING.md](RELEASING.md).
 
 ## Licence
 

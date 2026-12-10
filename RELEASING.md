@@ -1,0 +1,62 @@
+# Releasing
+
+`mermaid-lightbox` is published to npm by [`.github/workflows/release.yml`](.github/workflows/release.yml). There is no npm token: the workflow uses npm trusted publishing (GitHub Actions OIDC), which also attaches a provenance attestation.
+
+## Cut a release
+
+1. On a branch, bump `version` in `package.json`: minor for features, patch for fixes.
+2. In `CHANGELOG.md`, rename "Unreleased" to the new version and start a new empty "Unreleased" section.
+3. Merge to `main`.
+
+The workflow runs when `package.json` changes on `main`. If that version is not on npm yet, it runs `pnpm verify`, publishes, then creates the `vX.Y.Z` tag and a GitHub Release with generated notes.
+
+Check the result:
+
+```bash
+npm view mermaid-lightbox version --registry=https://registry.npmjs.org/
+```
+
+If the publish succeeded but the tag or GitHub Release failed, rerun `release.yml` from the Actions tab. It sees the version on npm, skips the publish and adds what is missing.
+
+## How the workflow authenticates
+
+Three things have to hold, and npm checks none of them until a publish is attempted:
+
+1. **The package has a trusted publisher on npmjs.com,** under _Package → Settings → Trusted publishing → GitHub Actions_:
+
+   | Field                | Value                   |
+   | -------------------- | ----------------------- |
+   | Organization or user | `jasonworden`           |
+   | Repository           | `mermaid-lightbox`      |
+   | Workflow filename    | `release.yml`           |
+   | Environment name     | _(leave empty)_         |
+   | Allowed actions      | allow **`npm publish`** |
+
+   Every field is case-sensitive, and the filename is the bare name, not a path. With npm 11.15 or newer the same can be done from a terminal (it asks for 2FA):
+
+   ```bash
+   npm trust github mermaid-lightbox --file release.yml --repo jasonworden/mermaid-lightbox --allow-publish
+   ```
+
+2. **`package.json` has a `repository.url` naming this repository.** npm compares it with the repository in the OIDC token.
+3. **The workflow keeps `id-token: write`, its filename and a GitHub-hosted runner.** A trusted publisher cannot be edited, only deleted and recreated, so don't rename `release.yml` or move the publish step to another workflow.
+
+A new trusted publisher expires after 2 days unless a publish uses it.
+
+When authentication fails, npm does not say so. The publish goes out unauthenticated and ends in `E404 … could not be found or you do not have permission to access it` or `ENEEDAUTH`. Check the three points above.
+
+## The first release
+
+A trusted publisher can only be attached to a package that already exists on npm, so the first version is published by hand, once, from a clean checkout of the commit being released:
+
+```bash
+npm login
+```
+
+```bash
+pnpm install --frozen-lockfile && pnpm publish --access public
+```
+
+`pnpm publish` runs `pnpm verify` first (the `prepublishOnly` script) and asks for 2FA. Use `pnpm publish`, not `npm publish`: only pnpm applies `publishConfig.exports`, which points the package at `dist/`.
+
+Then add the trusted publisher (step 1 above) and run `release.yml` from the Actions tab. It finds the version on npm and only creates the tag and GitHub Release. Every later release goes through the workflow.
