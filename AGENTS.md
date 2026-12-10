@@ -34,6 +34,9 @@ and 12, Chromium, Firefox and WebKit) in `e2e/`, and benchmarks in `bench/`.
     empty "Unreleased" section above it.
   - update the version placeholder in `.github/ISSUE_TEMPLATE/bug_report.yml`.
 
+  `test/docs.test.ts` fails if these three disagree, or if the CHANGELOG
+  doesn't open with "Unreleased" followed by the current version.
+
   Docs, CI, demo, benchmark and test-only PRs don't bump; their CHANGELOG
   lines, if any, wait under "Unreleased" for the next bump.
   `.github/workflows/release.yml` publishes to npm when the version in
