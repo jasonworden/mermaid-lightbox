@@ -166,6 +166,8 @@ export function enhanceMermaid(options: EnhanceOptions = {}): LightboxHandle {
   };
 
   const scan = () => {
+    if (pending !== null) view.cancelAnimationFrame(pending);
+    pending = null;
     for (const diagram of root.querySelectorAll(selector)) {
       if (lightbox.element.contains(diagram)) continue;
       const svg = renderedSvg(diagram);
@@ -190,11 +192,15 @@ export function enhanceMermaid(options: EnhanceOptions = {}): LightboxHandle {
     for (const figure of root.querySelectorAll(`.${FIGURE_CLASS}[${CREATED}]`)) {
       if (!figure.querySelector(selector)) figure.remove();
     }
+    // The scan has seen the page as it is now, its own changes included.
+    observer?.takeRecords();
   };
 
   const open = (diagram: Element) => {
     const svg = renderedSvg(diagram);
     if (!svg) return;
+    // A diagram drawn since the last scan has no button yet for focus to return to.
+    if (pending !== null) scan();
     const figure = figureOf(diagram);
     const button = figure && buttonOf(figure);
     lightbox.open(svg, button, button?.dataset.label ?? diagramLabel(svg, labels));
@@ -226,13 +232,33 @@ export function enhanceMermaid(options: EnhanceOptions = {}): LightboxHandle {
    * change on the page, and it leaves the ready attribute alone.
    */
   const needsScan = (record: MutationRecord) => {
+    const target = record.target as Element;
     // Opening the dialog changes the page too; there's nothing to find in it.
-    if (lightbox.element.contains(record.target)) return false;
-    return record.type === 'childList' || (record.target as Element).hasAttribute(READY);
+    if (lightbox.element.contains(target)) return false;
+    if (record.type === 'attributes') return target.hasAttribute(READY);
+    // A change inside a diagram or its figure: Mermaid drawing it, or a
+    // framework replacing it or taking out its button.
+    if (target.closest?.(diagramOrFigure)) return true;
+    // Anywhere else, only a diagram arriving matters: one that leaves takes
+    // its figure with it, or leaves the figure to the check above.
+    return [...record.addedNodes].some(
+      (node) =>
+        node.nodeType === Node.ELEMENT_NODE &&
+        ((node as Element).matches(diagramOrFigure) ||
+          !!(node as Element).querySelector(diagramOrFigure)),
+    );
   };
+  const diagramOrFigure = `${selector}, .${FIGURE_CLASS}`;
+
+  // Mermaid draws in several steps and a busy page changes often, so scan at
+  // most once a frame, after the changes so far.
+  const view = doc.defaultView ?? globalThis;
+  let pending: number | null = null;
   const observer = observe
     ? new MutationObserver((records) => {
-        if (records.some(needsScan)) scan();
+        if (pending === null && records.some(needsScan)) {
+          pending = view.requestAnimationFrame(() => scan());
+        }
       })
     : null;
   const observed = root === doc ? doc.body : root;
@@ -251,6 +277,8 @@ export function enhanceMermaid(options: EnhanceOptions = {}): LightboxHandle {
     close: lightbox.close,
     destroy() {
       observer?.disconnect();
+      if (pending !== null) view.cancelAnimationFrame(pending);
+      pending = null;
       doc.removeEventListener('click', onClick);
       lightbox.destroy();
       for (const button of root.querySelectorAll(`.${BUTTON_CLASS}[${CREATED}]`)) button.remove();

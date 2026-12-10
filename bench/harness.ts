@@ -59,6 +59,20 @@ function unprefix(svg: SVGSVGElement): SVGSVGElement {
   return copy;
 }
 
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+const nextTask = () => new Promise((resolve) => setTimeout(resolve));
+
+/** Count `scan()` calls: each starts with one `root.querySelectorAll(selector)`. */
+function countScans(root: Element, selector = '.mermaid') {
+  const counter = { scans: 0 };
+  const original = root.querySelectorAll.bind(root);
+  root.querySelectorAll = ((query: string) => {
+    if (query === selector) counter.scans++;
+    return original(query);
+  }) as typeof root.querySelectorAll;
+  return counter;
+}
+
 const bench = {
   async clone(source: string, unprefixed = false): Promise<CloneResult> {
     main.replaceChildren();
@@ -90,8 +104,41 @@ const bench = {
     // Force layout, so the time includes sizing the copy.
     void lightbox.dialog.getBoundingClientRect();
     const open = performance.now() - start;
+    lightbox.close();
+    await nextTask();
+    start = performance.now();
+    lightbox.open(nodes.at(-1)!);
+    void lightbox.dialog.getBoundingClientRect();
+    const reopen = performance.now() - start;
     lightbox.destroy();
-    return { first, rescan, open, buttons: count + 1 };
+    return { first, rescan, open, reopen, buttons: count + 1 };
+  },
+
+  /** Scans the observer runs while Mermaid draws diagrams, and for page changes outside them. */
+  async observer(source: string, drawn: number, changes: number) {
+    main.replaceChildren();
+    const counter = countScans(main);
+    const lightbox = enhanceMermaid({ root: main });
+    const initial = counter.scans;
+    await draw(Array.from({ length: drawn }, () => source));
+    await nextFrame();
+    await nextFrame();
+    const whileDrawing = counter.scans - initial;
+
+    const before = counter.scans;
+    const start = performance.now();
+    for (let i = 0; i < changes; i++) {
+      const p = document.createElement('p');
+      p.textContent = `change ${i}`;
+      main.append(p);
+      await nextTask();
+    }
+    await nextFrame();
+    await nextFrame();
+    const unrelated = counter.scans - before;
+    const unrelatedMs = performance.now() - start;
+    lightbox.destroy();
+    return { drawn, changes, whileDrawing, unrelated, unrelatedMs };
   },
 };
 
