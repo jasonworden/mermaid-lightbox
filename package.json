@@ -1,6 +1,6 @@
 {
   "name": "mermaid-lightbox",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Framework-agnostic lightbox for Mermaid diagrams: an accessible <dialog> that enlarges a diagram without duplicating IDs.",
   "license": "MIT",
   "author": "Jason Worden",

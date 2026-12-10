@@ -4,9 +4,13 @@
 
 ## Cut a release
 
-1. On a branch, bump `version` in `package.json`: minor for features, patch for fixes.
+A PR that changes what ships carries its own version bump, so merging it is the release. [AGENTS.md](AGENTS.md#conventions) says which changes count, how big a bump each needs, and how a stack of PRs bumps once. In that PR:
+
+1. Bump `version` in `package.json`: minor for a feature or a change in behaviour, patch for a fix or a performance change.
 2. In `CHANGELOG.md`, rename "Unreleased" to the new version and start a new empty "Unreleased" section.
-3. Merge to `main`.
+3. Update the version placeholder in `.github/ISSUE_TEMPLATE/bug_report.yml`.
+
+To release changes that are already on `main` under "Unreleased", open a PR with only those three steps.
 
 The workflow runs when `package.json` changes on `main`. If that version is not on npm yet, it runs `pnpm verify`, publishes, then creates the `vX.Y.Z` tag and a GitHub Release with generated notes.
 
