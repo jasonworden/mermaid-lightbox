@@ -1,16 +1,17 @@
-import { expect, test } from '@playwright/test';
 import {
   FLOWCHART,
   WIDE_FLOWCHART,
   addDiagrams,
   dialog,
   enhance,
+  expect,
   expectCleanCopy,
   openHarness,
+  test,
 } from './helpers';
 
-test.beforeEach(async ({ page }) => {
-  await openHarness(page);
+test.beforeEach(async ({ page, mermaidMajor }) => {
+  await openHarness(page, mermaidMajor);
 });
 
 test.describe('opening and closing', () => {
@@ -180,13 +181,14 @@ test.describe('the enlarged copy', () => {
 
   test('keeps the close button clear of the diagram, evenly spaced from the corner', async ({
     page,
+    mermaidMajor,
   }) => {
     for (const viewport of [
       { width: 1280, height: 800 },
       { width: 390, height: 800 },
     ]) {
       await page.setViewportSize(viewport);
-      await openHarness(page);
+      await openHarness(page, mermaidMajor);
       await addDiagrams(page, [WIDE_FLOWCHART]);
       await enhance(page);
       await page.locator('.mermaid-enlarge').click();

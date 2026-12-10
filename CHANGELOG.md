@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Mermaid 12 is supported alongside Mermaid 11, and the browser tests run against both. `mermaid` is now an optional peer dependency, `^11.0.0 || ^12.0.0`.
+- Venn, Ishikawa, Cynefin and Wardley diagrams get their own button labels.
+
 ## 0.1.1
 
 - No code changes. First version published from CI, with npm provenance.

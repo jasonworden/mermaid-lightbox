@@ -1,13 +1,15 @@
-import { expect, test } from '@playwright/test';
-import { dialog, expectCleanCopy } from './helpers';
+import { dialog, expect, expectCleanCopy, test } from './helpers';
 
 // The demo imports the library and Mermaid as ES modules, the other way to load
 // them without a build step.
-test('the demo page enhances every diagram', async ({ page }) => {
+test('the demo page enhances every diagram', async ({ page, mermaidMajor }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/demo/');
+  await page.goto(`/demo/?mermaid=${mermaidMajor}`);
   await expect(page.locator('.mermaid-enlarge')).toHaveCount(4);
+  await expect(page.locator('#mermaid-version')).toHaveText(
+    new RegExp(`^Mermaid ${mermaidMajor}\\.`),
+  );
   await expect(page.getByRole('button', { name: 'Enlarge flowchart' })).toHaveCount(2);
   await page.getByRole('button', { name: 'Enlarge sequence diagram' }).click();
   await expect(dialog(page)).toBeVisible();

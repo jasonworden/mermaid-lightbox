@@ -33,6 +33,7 @@
       to open it in a dialog; press Escape, click outside the panel or use the close button to close
       it.
     </p>
+    <p id="mermaid-version"></p>
 
     <h2>A flowchart</h2>
     <pre class="mermaid">
@@ -69,8 +70,14 @@ pie title Page weight
     </pre>
 
     <script type="module">
-      import mermaid from '../node_modules/mermaid/dist/mermaid.esm.min.mjs';
       import { enhanceMermaid } from '../dist/mermaid-lightbox.js';
+
+      // Mermaid 12 unless the address says `?mermaid=11`.
+      const major = new URLSearchParams(location.search).get('mermaid') === '11' ? 11 : 12;
+      const mermaidRoot = `../node_modules/mermaid-${major}`;
+      const { default: mermaid } = await import(`${mermaidRoot}/dist/mermaid.esm.min.mjs`);
+      const { version } = await (await fetch(`${mermaidRoot}/package.json`)).json();
+      document.getElementById('mermaid-version').textContent = `Mermaid ${version}`;
 
       const dark = matchMedia('(prefers-color-scheme: dark)').matches;
       mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'default' });

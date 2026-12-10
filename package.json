@@ -54,6 +54,14 @@
     "prepublishOnly": "pnpm verify",
     "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:size"
   },
+  "peerDependencies": {
+    "mermaid": "^11.0.0 || ^12.0.0"
+  },
+  "peerDependenciesMeta": {
+    "mermaid": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.2",
@@ -62,7 +70,8 @@
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.13.0",
     "happy-dom": "^21.0.4",
-    "mermaid": "^11.17.2",
+    "mermaid-11": "npm:mermaid@^11.17.2",
+    "mermaid-12": "npm:mermaid@^12.4.1",
     "prettier": "^3.9.10",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.72.1",

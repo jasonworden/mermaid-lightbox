@@ -1,8 +1,15 @@
-import { expect, test } from '@playwright/test';
-import { addDiagrams, dialog, enhance, expectCleanCopy, openHarness } from './helpers';
+import {
+  addDiagrams,
+  dialog,
+  enhance,
+  expect,
+  expectCleanCopy,
+  openHarness,
+  test,
+} from './helpers';
 
 /**
- * One diagram of each type Mermaid draws, with the label its Enlarge button
+ * One diagram of each type the library has a label for, with the label its Enlarge button
  * should get. This checks the label table against what Mermaid really puts in
  * `aria-roledescription`, and the ID renaming against each renderer's output.
  */
@@ -41,10 +48,17 @@ const DIAGRAMS: [label: string, source: string][] = [
   ],
   ['radar chart', 'radar-beta\n  axis a, b, c\n  curve x{1, 2, 3}'],
   ['treemap', 'treemap-beta\n"Root"\n  "A": 10\n  "B": 20'],
+  ['Venn diagram', 'venn-beta\n  set A\n  set B\n  union A,B'],
+  ['Ishikawa diagram', 'ishikawa-beta\n  Problem\n    Cause A\n      Sub cause\n    Cause B'],
+  ['Cynefin diagram', 'cynefin-beta\n  title T\n  complex\n    "A"\n  clear\n    "B"'],
+  [
+    'Wardley map',
+    'wardley-beta\n  title T\n  component A [0.5, 0.5]\n  component B [0.3, 0.7]\n  A -> B',
+  ],
 ];
 
-test.beforeEach(async ({ page }) => {
-  await openHarness(page);
+test.beforeEach(async ({ page, mermaidMajor }) => {
+  await openHarness(page, mermaidMajor);
   await enhance(page);
 });
 
