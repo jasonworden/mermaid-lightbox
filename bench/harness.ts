@@ -1,5 +1,5 @@
 // Benchmark page: run with `pnpm bench`, which drives it from bench.spec.ts.
-import mermaid from 'mermaid';
+import mermaid from 'mermaid-12';
 // The helper this library's started from, as the baseline.
 import { cloneForLightbox as siteClone } from './baseline-clone';
 import { cloneForLightbox, enhanceMermaid } from '../src/index';

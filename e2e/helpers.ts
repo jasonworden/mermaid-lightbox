@@ -1,4 +1,14 @@
-import { type Page, expect } from '@playwright/test';
+import { type Page, test as base, expect } from '@playwright/test';
+
+/** The Mermaid majors the library supports. Each has a `mermaid-<major>` dev dependency. */
+export const MERMAID_MAJORS = [11, 12] as const;
+export type MermaidMajor = (typeof MERMAID_MAJORS)[number];
+
+/** `test` with the Mermaid major to load, which each project in playwright.config.ts sets. */
+export const test = base.extend<{ mermaidMajor: MermaidMajor }>({
+  mermaidMajor: [12, { option: true }],
+});
+export { expect };
 
 /** What the test page's classic scripts define. */
 interface PageGlobals {
@@ -18,8 +28,8 @@ export const FLOWCHART = `flowchart LR
 export const WIDE_FLOWCHART = `flowchart LR
   ${Array.from({ length: 14 }, (_, i) => `N${i}[Step number ${i}]`).join(' --> ')}`;
 
-export async function openHarness(page: Page) {
-  await page.goto('/e2e/pages/harness.html');
+export async function openHarness(page: Page, mermaidMajor: MermaidMajor) {
+  await page.goto(`/e2e/pages/harness.html?mermaid=${mermaidMajor}`);
 }
 
 /** Add diagrams to the page and have Mermaid draw them. */

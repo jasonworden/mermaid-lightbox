@@ -31,6 +31,7 @@ jobs:
         run: pnpm verify
 
   # One job per browser, so they run side by side and each installs only its own.
+  # Each runs the tests once per supported Mermaid major.
   browsers:
     name: browsers (${{ matrix.browser }})
     runs-on: ubuntu-latest
@@ -77,7 +78,7 @@ jobs:
         run: pnpm exec playwright install-deps ${{ matrix.browser }}
 
       - name: Browser tests
-        run: pnpm test:e2e --project=${{ matrix.browser }}
+        run: pnpm test:e2e --project='${{ matrix.browser }}-mermaid-*'
 
       # Not a gate: the numbers go in the job summary for comparison.
       - name: Benchmarks

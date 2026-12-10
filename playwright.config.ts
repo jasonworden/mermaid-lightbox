@@ -1,8 +1,15 @@
 import { defineConfig, devices } from '@playwright/test';
+import { MERMAID_MAJORS, type MermaidMajor } from './e2e/helpers';
 
 const port = 4174;
 
-export default defineConfig({
+const browsers = {
+  chromium: devices['Desktop Chrome'],
+  firefox: devices['Desktop Firefox'],
+  webkit: devices['Desktop Safari'],
+};
+
+export default defineConfig<{ mermaidMajor: MermaidMajor }>({
   testDir: 'e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
@@ -15,12 +22,15 @@ export default defineConfig({
   webServer: {
     command: 'node e2e/static-server.mjs',
     env: { PORT: String(port) },
-    url: `http://localhost:${port}/e2e/pages/harness.html`,
+    url: `http://localhost:${port}/e2e/pages/harness.html?mermaid=${MERMAID_MAJORS[0]}`,
     reuseExistingServer: !process.env.CI,
   },
-  projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
-  ],
+  // Every test runs in each browser against each supported Mermaid major:
+  // `chromium-mermaid-11`, `chromium-mermaid-12`, and so on.
+  projects: Object.entries(browsers).flatMap(([browser, device]) =>
+    MERMAID_MAJORS.map((mermaidMajor) => ({
+      name: `${browser}-mermaid-${mermaidMajor}`,
+      use: { ...device, mermaidMajor },
+    })),
+  ),
 });

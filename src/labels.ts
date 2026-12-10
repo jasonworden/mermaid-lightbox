@@ -43,6 +43,10 @@ const LABELS: Record<string, string> = {
   architecture: 'architecture diagram',
   radar: 'radar chart',
   treemap: 'treemap',
+  venn: 'Venn diagram',
+  ishikawa: 'Ishikawa diagram',
+  cynefin: 'Cynefin diagram',
+  wardley: 'Wardley map',
 };
 
 const normalise = (type: string) =>
