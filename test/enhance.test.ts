@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type EnhanceOptions, type LightboxHandle, enhanceMermaid } from '../src/index';
 
 const RENDERED =
@@ -26,10 +26,20 @@ const dialog = () => $<HTMLDialogElement>('dialog.mermaid-lightbox');
 const inner = () => $('.mermaid-lightbox-inner');
 const enlarge = () => $<HTMLButtonElement>('.mermaid-enlarge');
 const click = (el: Element) => el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-/** Wait for MutationObserver callbacks. */
-const settle = () => new Promise((resolve) => setTimeout(resolve));
+/** Wait for MutationObserver callbacks and the scan they schedule for the next frame. */
+const settle = async () => {
+  await new Promise((resolve) => setTimeout(resolve));
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+};
+
+/** Count scans: each one starts by looking up every diagram under the root. */
+function countScans(root: Document | Element = document, selector = '.mermaid') {
+  const spy = vi.spyOn(root, 'querySelectorAll');
+  return () => spy.mock.calls.filter(([query]) => query === selector).length;
+}
 
 afterEach(() => {
+  vi.restoreAllMocks();
   handle?.destroy();
   handle = undefined;
   document.body.innerHTML = '';
@@ -115,6 +125,71 @@ describe('enhanceMermaid: creating the button', () => {
     observer.disconnect();
     expect(mutations).toBe(0);
     expect(document.body.innerHTML).toBe(before);
+  });
+
+  it('does not scan again because of the changes its own scan made', async () => {
+    setup('<pre class="mermaid">flowchart LR</pre>');
+    await settle();
+    const scans = countScans();
+    render($('pre.mermaid'));
+    await settle();
+    await settle();
+    expect($$('.mermaid-enlarge')).toHaveLength(1);
+    expect(scans()).toBe(1);
+  });
+
+  it('runs one scan for several changes before the next frame', async () => {
+    setup('<pre class="mermaid">flowchart LR</pre><pre class="mermaid">flowchart LR</pre>');
+    await settle();
+    const scans = countScans();
+    const [first, second] = $$('pre.mermaid');
+    render(first!);
+    await null; // Let the observer see the first change before the second.
+    render(second!, RENDERED.replace('mermaid-1', 'mermaid-2'));
+    await settle();
+    expect($$('.mermaid-enlarge')).toHaveLength(2);
+    expect(scans()).toBe(1);
+  });
+
+  it('does not scan for changes outside any diagram', async () => {
+    setup(`<main><pre class="mermaid">${RENDERED}</pre></main>`);
+    await settle();
+    const scans = countScans();
+    const p = document.createElement('p');
+    $('main').append(p);
+    p.textContent = 'text';
+    p.replaceWith();
+    await settle();
+    expect(scans()).toBe(0);
+  });
+
+  it('scans when a diagram arrives inside a larger added element', async () => {
+    setup('<main></main>');
+    await settle();
+    const section = document.createElement('section');
+    section.innerHTML = `<div><pre class="mermaid">${RENDERED}</pre></div>`;
+    $('main').append(section);
+    await settle();
+    expect($$('.mermaid-enlarge')).toHaveLength(1);
+  });
+
+  it('scans when a framework takes the Enlarge button out', async () => {
+    setup(`<pre class="mermaid">${RENDERED}</pre>`);
+    await settle();
+    enlarge().replaceWith();
+    await settle();
+    expect($$('.mermaid-enlarge')).toHaveLength(1);
+  });
+
+  it('cancels a scheduled scan on destroy()', async () => {
+    const lightbox = setup('<pre class="mermaid">flowchart LR</pre>');
+    await settle();
+    render($('pre.mermaid'));
+    await null;
+    lightbox.destroy();
+    handle = undefined;
+    await settle();
+    expect($$('.mermaid-enlarge')).toHaveLength(0);
   });
 
   it('does not watch the page with observe: false, until refresh() is called', async () => {

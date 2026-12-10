@@ -38,6 +38,10 @@ test('benchmarks', async ({ page, browser }) => {
     [SMALL, LARGE] as const,
   );
 
+  const observer = await page.evaluate(([source]) => window.bench.observer(source, 20, 100), [
+    SMALL,
+  ] as const);
+
   const sizes = ['mermaid-lightbox.js', 'mermaid-lightbox.iife.js', 'style.css'].map((file) => {
     const source = readFileSync(new URL(`../dist/${file}`, import.meta.url));
     return [
@@ -69,6 +73,14 @@ test('benchmarks', async ({ page, browser }) => {
     `| \`enhanceMermaid()\` on a page with ${enhance.buttons} drawn diagrams | ${ms(enhance.first)} ms |`,
     `| A later scan that finds nothing to do | ${ms(enhance.rescan)} ms |`,
     `| Opening the 150-node flowchart: copy, show and size | ${ms(enhance.open)} ms |`,
+    `| Opening it again | ${ms(enhance.reopen)} ms |`,
+    '',
+    '### Watching the page (`observe: true`)',
+    '',
+    '| Situation | Scans |',
+    '| --- | ---: |',
+    `| Mermaid draws ${observer.drawn} diagrams | ${observer.whileDrawing} |`,
+    `| ${observer.changes} page changes outside any diagram, each in its own task | ${observer.unrelated} |`,
     '',
     '### Size',
     '',
