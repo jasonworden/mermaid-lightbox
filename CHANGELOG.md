@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A framework that replaces a diagram's `class` attribute, as Vue and React do when a class binding changes, no longer leaves it without the classes that position its Enlarge button. The library now watches `class` changes on diagrams and their figures as well as added and removed elements.
+- A Vue demo page, `demo/vue.html`, and a browser test against it that re-renders diagrams the ways a framework does.
+
 ## 0.2.0
 
 - Mermaid 12 is supported alongside Mermaid 11, and the browser tests run against both. `mermaid` is now an optional peer dependency, `^11.0.0 || ^12.0.0`.

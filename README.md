@@ -94,6 +94,20 @@ The default, `placement: 'wrap'`, moves each diagram into a new wrapper element.
 
 Wrapping also changes what the diagram's siblings are, which can affect CSS such as `pre + p`. `placement: 'inside'` avoids that too.
 
+The [Vue demo](demo/vue.html) and its browser test cover this: Mermaid redrawing into the same element, Vue replacing and removing elements, and Vue rewriting a diagram's `class` attribute.
+
+## Other packages
+
+Three packages do something similar, each for one docs framework. As of December 2026:
+
+| Package                                                                                                      | Enlarged copy                                                                    | Dialog                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| [vitepress-mermaid-zoom](https://www.npmjs.com/package/vitepress-mermaid-zoom) 1.0.2                         | None: the diagram itself moves into an overlay, so IDs stay unique.              | `role="dialog"`, Escape closes, focus returns. Focus isn't kept inside, and it opens only on a click: there's no button.   |
+| [docsify-mermaid-zoom](https://www.npmjs.com/package/docsify-mermaid-zoom) 3.0.0                             | None: pan and zoom in place, with d3.                                            | None. Its two buttons are icons with no accessible name.                                                                   |
+| [docusaurus-plugin-mermaid-pan-zoom](https://www.npmjs.com/package/docusaurus-plugin-mermaid-pan-zoom) 1.7.0 | A plain `cloneNode(true)`, so every ID in the diagram is duplicated in the page. | A `<div>` overlay with no dialog role; focus isn't moved into it or returned. Escape closes, and its buttons are labelled. |
+
+They do offer what this library doesn't: pan and zoom, and in the Docusaurus plugin, copying the source.
+
 ## Styling
 
 Set these custom properties on `:root` or any ancestor. The defaults are system colours, which follow the page's `color-scheme`.
@@ -131,7 +145,7 @@ Needs Node 26 and pnpm.
 | `pnpm test:size` | Checks the built files against their size budgets                                                  |
 | `pnpm test:e2e`  | Browser tests against the built files in Chromium, Firefox and WebKit, each with Mermaid 11 and 12 |
 | `pnpm bench`     | Timings in Chromium, written to `bench/results.md`                                                 |
-| `pnpm demo`      | Serves the demo page locally ([hosted copy](https://jasonworden.com/mermaid-lightbox-demo/))       |
+| `pnpm demo`      | Serves the demo pages locally ([hosted copy](https://jasonworden.com/mermaid-lightbox-demo/))      |
 | `pnpm verify`    | Formatting, lint, types, unit tests, build and size budget                                         |
 
 The browser tests and benchmarks need Playwright's browsers once: `pnpm exec playwright install`. Each browser test project is named for its browser and Mermaid major, so `pnpm test:e2e --project=firefox-mermaid-11` runs one pair and `--project='*-mermaid-12'` one Mermaid version.

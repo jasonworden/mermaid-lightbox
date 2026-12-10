@@ -4,7 +4,7 @@ Bug reports and pull requests are welcome.
 
 ## Reporting a bug
 
-Open an issue with the Mermaid version, the browser, and the smallest diagram that shows the problem.
+Use the bug report form when you open an issue. It asks for the smallest diagram that shows the problem, and for the Mermaid version, browser and framework.
 
 ## Making a change
 
