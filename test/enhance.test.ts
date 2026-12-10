@@ -195,6 +195,18 @@ describe("enhanceMermaid: placement 'inside'", () => {
     expect($$('.mermaid-enlarge')).toHaveLength(1);
   });
 
+  it('puts its classes back after a framework replaces the class attribute', async () => {
+    setup(`<pre class="mermaid">${RENDERED}</pre>`, options);
+    // Let the observer see the setup's own changes first.
+    await settle();
+    $('pre.mermaid').className = 'mermaid framed';
+    await settle();
+    expect($('pre.mermaid').className).toBe(
+      'mermaid framed mermaid-lightbox-host mermaid-lightbox-clickable',
+    );
+    expect($$('.mermaid-enlarge')).toHaveLength(1);
+  });
+
   it('opens from the button and returns focus to it', () => {
     setup(`<pre class="mermaid">${RENDERED}</pre>`, options);
     click(enlarge());
@@ -219,6 +231,15 @@ describe('enhanceMermaid: markup that is already on the page', () => {
     expect(enlarge().getAttribute('aria-label')).toBe('Enlarge topology map');
     click(enlarge());
     expect(dialog().getAttribute('aria-label')).toBe('Enlarged topology map');
+  });
+
+  it("puts its class back after a framework replaces the figure's class attribute", async () => {
+    setup(FIGURE(RENDERED));
+    // Let the observer see the setup's own changes first.
+    await settle();
+    $('.mermaid-figure').className = 'mermaid-figure wide';
+    await settle();
+    expect($('.mermaid-figure').className).toBe('mermaid-figure wide mermaid-lightbox-clickable');
   });
 
   it('marks the figure ready only once the diagram is drawn', async () => {

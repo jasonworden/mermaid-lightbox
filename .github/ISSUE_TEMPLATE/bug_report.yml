@@ -1,0 +1,54 @@
+name: Bug report
+description: Something about the Enlarge button or the dialog doesn't work as described.
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: diagram
+    attributes:
+      label: Diagram
+      description: The smallest Mermaid source that shows the problem.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: mermaid-version
+    attributes:
+      label: Mermaid version
+      placeholder: '12.4.1'
+    validations:
+      required: true
+  - type: input
+    id: lightbox-version
+    attributes:
+      label: mermaid-lightbox version
+      placeholder: '0.2.0'
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Firefox 150 on macOS
+    validations:
+      required: true
+  - type: input
+    id: framework
+    attributes:
+      label: Framework or site generator
+      description: What builds the page, or "plain HTML".
+      placeholder: VitePress 2, React 19, plain HTML…
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Options
+      description: What you pass to `enhanceMermaid()`, if anything.
+      render: js
