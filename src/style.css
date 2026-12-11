@@ -12,6 +12,7 @@
  *   --mermaid-lightbox-radius    corner radius of the panel
  *   --mermaid-lightbox-gutter    space above and below a diagram; the buttons
  *                                sit in the space above (0 puts them over it)
+ *   --mermaid-lightbox-source-gap  space between a diagram and its source
  *
  * The defaults are system colours, which follow the page's `color-scheme`.
  */
@@ -66,12 +67,13 @@
   border-color: currentColor;
 }
 /* The diagram's source, shown under it by the source button. After the figure
-   it sits in the gutter below the diagram, close to it. */
+   it sits in the gutter below the diagram, the source gap away from it. */
 .mermaid-source {
-  margin: calc(0.5rem - var(--mermaid-lightbox-gutter, 2.5rem)) 0 1rem;
+  margin: calc(var(--mermaid-lightbox-source-gap, 1.5rem) - var(--mermaid-lightbox-gutter, 2.5rem))
+    0 1rem;
 }
 .mermaid-figure > .mermaid-source {
-  margin: 0.5rem 0 0;
+  margin: var(--mermaid-lightbox-source-gap, 1.5rem) 0 0;
 }
 .mermaid-source[hidden] {
   display: none;

@@ -163,17 +163,18 @@ They do offer what this library doesn't: pan and zoom, and in the Docusaurus plu
 
 Set these custom properties on `:root` or any ancestor. The defaults are system colours, which follow the page's `color-scheme`.
 
-| Property                      | Styles                              |
-| ----------------------------- | ----------------------------------- |
-| `--mermaid-lightbox-bg`       | Panel and Enlarge button background |
-| `--mermaid-lightbox-text`     | Icon and text colour                |
-| `--mermaid-lightbox-border`   | Enlarge button border               |
-| `--mermaid-lightbox-hover`    | Close button background on hover    |
-| `--mermaid-lightbox-backdrop` | Colour behind the panel             |
-| `--mermaid-lightbox-radius`   | Corner radius of the panel          |
-| `--mermaid-lightbox-gutter`   | Space above and below each diagram  |
+| Property                        | Styles                                 |
+| ------------------------------- | -------------------------------------- |
+| `--mermaid-lightbox-bg`         | Panel and Enlarge button background    |
+| `--mermaid-lightbox-text`       | Icon and text colour                   |
+| `--mermaid-lightbox-border`     | Enlarge button border                  |
+| `--mermaid-lightbox-hover`      | Close button background on hover       |
+| `--mermaid-lightbox-backdrop`   | Colour behind the panel                |
+| `--mermaid-lightbox-radius`     | Corner radius of the panel             |
+| `--mermaid-lightbox-gutter`     | Space above and below each diagram     |
+| `--mermaid-lightbox-source-gap` | Space between a diagram and its source |
 
-The buttons sit in the space above the diagram, 2.5rem by default, so they never cover it. With `--mermaid-lightbox-gutter: 0` they sit over its top-right corner instead.
+The buttons sit in the space above the diagram, 2.5rem by default, so they never cover it. With `--mermaid-lightbox-gutter: 0` they sit over its top-right corner instead. The source opens 1.5rem below the diagram; `--mermaid-lightbox-source-gap` changes that.
 
 The copy in the dialog keeps the colours Mermaid drew it with. If your theme toggle redraws diagrams, pass its event in `closeOn`.
 

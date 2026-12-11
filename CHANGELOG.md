@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.6.0
+
+- The source opens 1.5rem below its diagram, up from 0.5rem, so it reads as a block of its own. The new `--mermaid-lightbox-source-gap` custom property sets the space.
+
 ## 0.5.0
 
 - Opening a diagram's source now scrolls the page to show it when it would open out of sight, such as below a tall diagram. The page scrolls only as far as it needs to, and not at all when the source is already in view; it scrolls smoothly unless the user prefers reduced motion.

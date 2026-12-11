@@ -98,6 +98,35 @@ for (const placement of ['wrap', 'inside'] as const) {
     const source = (await page.locator('pre.mermaid-source').boundingBox())!;
     expect(source.y).toBeGreaterThanOrEqual(svg.y + svg.height);
   });
+
+  test(`the source opens the source gap below the diagram, with placement '${placement}'`, async ({
+    page,
+  }) => {
+    await enhance(page, { placement });
+    await addDiagrams(page, [FLOWCHART, FLOWCHART]);
+    // Without the browser's margin on <pre>, which would collapse into the gap.
+    await page.addStyleTag({ content: 'pre.mermaid { margin: 0 }' });
+    const toggles = page.locator('.mermaid-source-toggle');
+    await toggles.nth(0).click();
+    await toggles.nth(1).click();
+    await page
+      .locator('pre.mermaid-source')
+      .nth(1)
+      .evaluate((el) => el.style.setProperty('--mermaid-lightbox-source-gap', '3rem'));
+    // From the bottom of the diagram's content box, inside any gutter, to the
+    // source. Measured together, as opening the source may scroll the page.
+    const gap = (i: number) =>
+      page.evaluate((i) => {
+        const pre = document.querySelectorAll('pre.mermaid')[i]!;
+        const source = document.querySelectorAll('pre.mermaid-source')[i]!;
+        const bottom =
+          pre.getBoundingClientRect().bottom - parseFloat(getComputedStyle(pre).paddingBottom);
+        return source.getBoundingClientRect().top - bottom;
+      }, i);
+    // 1.5rem by default; the custom property changes it.
+    expect(await gap(0)).toBeCloseTo(24, 0);
+    expect(await gap(1)).toBeCloseTo(48, 0);
+  });
 }
 
 test('the source scrolls into view when it opens below the fold, and only then', async ({
