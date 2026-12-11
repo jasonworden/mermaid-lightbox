@@ -174,7 +174,23 @@ Set these custom properties on `:root` or any ancestor. The defaults are system 
 | `--mermaid-lightbox-gutter`     | Space above and below each diagram     |
 | `--mermaid-lightbox-source-gap` | Space between a diagram and its source |
 
-The buttons sit in the space above the diagram, 2.5rem by default, so they never cover it. With `--mermaid-lightbox-gutter: 0` they sit over its top-right corner instead. The source opens 1.5rem below the diagram; `--mermaid-lightbox-source-gap` changes that.
+They're plain CSS: set them in your own stylesheet, with no option to pass. For example:
+
+```css
+:root {
+  --mermaid-lightbox-radius: 0.5rem;
+  --mermaid-lightbox-source-gap: 2rem;
+}
+
+/* Only the diagrams in one part of the page */
+.docs-content {
+  --mermaid-lightbox-gutter: 1.5rem;
+}
+```
+
+The buttons sit in the space above the diagram, 2.5rem by default, so they never cover it. With `--mermaid-lightbox-gutter: 0` they sit over its top-right corner instead.
+
+The source opens 1.5rem below the diagram; `--mermaid-lightbox-source-gap` changes that. The block the library builds goes after the diagram's figure, not inside it, so set the property on `:root`, an element that holds both, or `.mermaid-source` itself; set on `.mermaid-figure` alone, it won't reach the source.
 
 The copy in the dialog keeps the colours Mermaid drew it with. If your theme toggle redraws diagrams, pass its event in `closeOn`.
 
