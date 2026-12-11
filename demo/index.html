@@ -80,6 +80,19 @@ pie title Page weight
   "Fonts" : 6
     </pre>
 
+    <h2>An image</h2>
+    <p>
+      Images can use the same dialog. They're left alone unless the page calls
+      <code>enhanceImages()</code>; this one is shown at its natural size at most.
+    </p>
+    <img
+      class="demo-image"
+      src="landscape.svg"
+      width="2400"
+      height="1350"
+      alt="Mountains at sunset, as a flat illustration"
+    />
+
     <section class="install">
       <h2>Install</h2>
       <pre><code>npm install mermaid-lightbox</code></pre>
@@ -90,11 +103,12 @@ pie title Page weight
     </section>
 
     <script type="module">
-      import { enhanceMermaid } from '../dist/mermaid-lightbox.js';
+      import { enhanceImages, enhanceMermaid } from '../dist/mermaid-lightbox.js';
 
       // Before Mermaid loads, so the library reads each diagram's source
       // before Mermaid draws over it.
       enhanceMermaid({ selector: 'pre.mermaid' });
+      enhanceImages({ selector: '.demo-image' });
 
       // Mermaid 12 unless the address says `?mermaid=11`.
       const major = new URLSearchParams(location.search).get('mermaid') === '11' ? 11 : 12;

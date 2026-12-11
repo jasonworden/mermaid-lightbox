@@ -6,7 +6,7 @@ test('the demo page enhances every diagram', async ({ page, mermaidMajor }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`/demo/?mermaid=${mermaidMajor}`);
-  await expect(page.locator('.mermaid-enlarge')).toHaveCount(4);
+  await expect(page.locator('.mermaid-figure > .mermaid-enlarge')).toHaveCount(4);
   await expect(page.locator('#mermaid-version')).toHaveText(
     new RegExp(`^Mermaid ${mermaidMajor}\\.`),
   );
@@ -20,6 +20,9 @@ test('the demo page enhances every diagram', async ({ page, mermaidMajor }) => {
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Enlarge pie chart' }).click();
   await expect(page.getByRole('dialog', { name: 'Enlarged pie chart' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^Enlarge image: Mountains/ }).click();
+  await expect(page.getByRole('dialog', { name: /^Enlarged image: Mountains/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -33,6 +36,6 @@ test('the demo page enhances every diagram in a hidden tab', async ({ page, merm
   });
   await page.goto(`/demo/?mermaid=${mermaidMajor}`);
   await expect(page.locator('pre.mermaid svg')).toHaveCount(4);
-  await expect(page.locator('.mermaid-enlarge')).toHaveCount(4);
+  await expect(page.locator('.mermaid-figure > .mermaid-enlarge')).toHaveCount(4);
   await expect(page.locator('.mermaid-figure[data-mermaid-lightbox-ready]')).toHaveCount(4);
 });

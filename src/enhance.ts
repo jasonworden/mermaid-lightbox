@@ -1,8 +1,13 @@
+import { cloneForLightbox } from './clone';
 import { diagramLabel } from './labels';
-import { type LightboxText, createLightbox } from './lightbox';
-import { MAX_SCALE, MIN_SCALE } from './scale';
+import { createLightbox } from './lightbox';
+import { MAX_SCALE, MIN_SCALE, naturalSize } from './scale';
 
-export interface EnhanceText extends LightboxText {
+export interface EnhanceText {
+  /** Accessible name of the dialog, given the diagram's label. */
+  enlarged: (label: string) => string;
+  /** Accessible name of the dialog's close button. */
+  close: string;
   /** Accessible name of a diagram's Enlarge button, given the diagram's label. */
   enlarge: (label: string) => string;
   /** Accessible name of a diagram's source button, given the diagram's label. */
@@ -147,11 +152,7 @@ export function enhanceMermaid(options: EnhanceOptions = {}): LightboxHandle {
   } = options;
   const text = { ...DEFAULT_TEXT, ...options.text };
   const doc = root.nodeType === Node.DOCUMENT_NODE ? (root as Document) : root.ownerDocument!;
-  const lightbox = createLightbox(doc, {
-    limits: { min: minScale, max: maxScale },
-    text,
-    closeOn,
-  });
+  const lightbox = createLightbox(doc, closeOn, text.close);
 
   /**
    * A diagram's SVG, once Mermaid has finished drawing it. Mermaid builds the
@@ -320,12 +321,23 @@ export function enhanceMermaid(options: EnhanceOptions = {}): LightboxHandle {
 
   const open = (diagram: Element) => {
     const svg = renderedSvg(diagram);
-    if (!svg) return;
+    const natural = svg && naturalSize(svg);
+    if (!natural) return;
     // A diagram drawn since the last scan has no button yet for focus to return to.
     if (pending !== null) scan();
     const figure = figureOf(diagram);
     const button = figure && buttonOf(figure);
-    lightbox.open(svg, button, button?.dataset.label ?? diagramLabel(svg, labels));
+    const label = button?.dataset.label ?? diagramLabel(svg!, labels);
+    lightbox.open(
+      {
+        node: cloneForLightbox(svg!),
+        natural,
+        limits: { min: minScale, max: maxScale },
+        name: text.enlarged(label),
+        close: text.close,
+      },
+      button,
+    );
   };
 
   // Event delegation, so it works whenever Mermaid draws or redraws a diagram.

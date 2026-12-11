@@ -14,6 +14,7 @@ const COPIES = [
   ['demo/index.html', 'index.html'],
   ['demo/vue.html', 'vue.html'],
   ['demo/demo.css', 'demo.css'],
+  ['demo/landscape.svg', 'landscape.svg'],
   ['dist/mermaid-lightbox.js', 'dist/mermaid-lightbox.js'],
   ['dist/style.css', 'dist/style.css'],
   [

@@ -231,3 +231,9 @@ pre.mermaid.framed {
     transition: none !important;
   }
 }
+
+.demo-image {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+}
