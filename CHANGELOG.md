@@ -11,7 +11,7 @@
 - The Enlarge, source and close buttons now show their names as tooltips on hover, as well as giving them to assistive technology.
 - The size budgets rise from 4000 B to 4500 B for the ES module and from 3500 B to 4000 B for the script-tag bundle, gzipped.
 
-## 0.3.1
+Version 0.3.1 was never published to npm, because its publish step failed. Its changes first shipped in this release:
 
 - Enlarge buttons now appear in a hidden tab, such as one opened in the background. A browser runs no animation frames there, so the scan that waits for one now runs after 100 ms at the latest.
 - The demo pages are now hosted at <https://mermaid-lightbox.jasonworden.com/>, published from `main` by the `pages` workflow.
