@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The README shows how to set the custom properties, and where `--mermaid-lightbox-source-gap` has to be set to reach the source block.
+
 ## 0.6.0
 
 - The source opens 1.5rem below its diagram, up from 0.5rem, so it reads as a block of its own. The new `--mermaid-lightbox-source-gap` custom property sets the space.
