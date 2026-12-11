@@ -4,44 +4,46 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>mermaid-lightbox demo: Vue</title>
+    <meta
+      name="description"
+      content="mermaid-lightbox in a Vue app: Vue re-renders these Mermaid diagrams in several ways, and each keeps one working Enlarge button."
+    />
+    <link rel="canonical" href="https://mermaid-lightbox.jasonworden.com/vue.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="mermaid-lightbox demo: Vue" />
+    <meta
+      property="og:description"
+      content="mermaid-lightbox in a Vue app: Vue re-renders these Mermaid diagrams in several ways, and each keeps one working Enlarge button."
+    />
+    <meta property="og:url" content="https://mermaid-lightbox.jasonworden.com/vue.html" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236d28d9'/%3E%3Cpath d='M9 13V9h4M23 13V9h-4M9 19v4h4M23 19v4h-4' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
     <link rel="stylesheet" href="../dist/style.css" />
-    <style>
-      :root {
-        color-scheme: light dark;
-      }
-      body {
-        max-width: 44rem;
-        margin: 2rem auto;
-        padding: 0 1rem;
-        font-family: system-ui, sans-serif;
-        line-height: 1.5;
-      }
-      pre.mermaid {
-        margin: 1.5rem 0;
-        text-align: center;
-      }
-      pre.mermaid.framed {
-        outline: 1px solid GrayText;
-        outline-offset: 0.5rem;
-      }
-      .controls {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-      }
-    </style>
+    <link rel="stylesheet" href="demo.css" />
   </head>
   <body>
+    <header class="site-header">
+      <a class="site-name" href="./">mermaid-lightbox</a>
+      <nav aria-label="Main">
+        <a href="./">Demo</a>
+        <a href="vue.html" aria-current="page">Vue</a>
+        <a href="https://github.com/jasonworden/mermaid-lightbox">GitHub</a>
+        <a href="https://www.npmjs.com/package/mermaid-lightbox">npm</a>
+        <a href="https://jasonworden.com/blog/introducing-mermaid-lightbox/">Blog post</a>
+      </nav>
+    </header>
     <h1>mermaid-lightbox in Vue</h1>
-    <p>
+    <p class="lede">
       Vue owns these diagrams, so the library is called with <code>placement: 'inside'</code>: each
       Enlarge button goes inside the element Mermaid draws into, and nothing Vue rendered is moved.
       The buttons below make Vue re-render in different ways; every diagram keeps one working
-      Enlarge button. <a href="./">The plain HTML demo</a>.
+      Enlarge button.
     </p>
     <p id="mermaid-version"></p>
 
-    <div id="app">
+    <div id="app" v-cloak>
       <div class="controls">
         <button type="button" @click="swap">Show a {{ swapTo }} instead</button>
         <button type="button" @click="showPie = !showPie">

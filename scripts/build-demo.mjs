@@ -13,6 +13,7 @@ const site = `${root}_site/`;
 const COPIES = [
   ['demo/index.html', 'index.html'],
   ['demo/vue.html', 'vue.html'],
+  ['demo/demo.css', 'demo.css'],
   ['dist/mermaid-lightbox.js', 'dist/mermaid-lightbox.js'],
   ['dist/style.css', 'dist/style.css'],
   [
