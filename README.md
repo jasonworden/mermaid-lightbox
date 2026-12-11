@@ -71,7 +71,7 @@ The helpers are exported too: `cloneForLightbox(svg)`, `lightboxScale(natural, a
 flowchart TD
   start["enhanceMermaid()"] --> scan["Scan: give each drawn diagram an Enlarge button"]
   start --> observer["MutationObserver watches the page"]
-  observer -->|"a diagram is drawn, added or re-rendered"| frame["Scan again on the next frame"]
+  observer -->|"a diagram is drawn, added or re-rendered"| frame["Scan again on the next frame, or after 100 ms in a hidden tab"]
   frame --> scan
   scan --> trigger["Click Enlarge, or the diagram itself"]
   trigger --> clone["cloneForLightbox(svg): copy the SVG and rename every ID and reference to it"]
