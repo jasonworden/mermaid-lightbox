@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.5.0
+
+- Opening a diagram's source now scrolls the page to show it when it would open out of sight, such as below a tall diagram. The page scrolls only as far as it needs to, and not at all when the source is already in view; it scrolls smoothly unless the user prefers reduced motion.
+- The demo pages' header drops its Docs link, which went to the same place as the GitHub link.
+
 ## 0.4.0
 
 - Each diagram gets a second button, `</>`, beside Enlarge. It shows the diagram's Mermaid source under it and hides it again. The source is the text the element held before Mermaid drew it, so `enhanceMermaid()` has to see the diagram first: call it before `mermaid.run()`, or give the diagram a `data-mermaid-source-text` attribute. A diagram whose source isn't known gets no button.

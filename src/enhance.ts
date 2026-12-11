@@ -348,6 +348,12 @@ export function enhanceMermaid(options: EnhanceOptions = {}): LightboxHandle {
     if (!panel) return;
     panel.hidden = !panel.hidden;
     button.setAttribute('aria-expanded', String(!panel.hidden));
+    // Below a tall diagram the source can open out of sight. Scroll only as
+    // far as it takes to show it: not at all when it's already in view.
+    if (!panel.hidden) {
+      const still = doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      panel.scrollIntoView?.({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+    }
   };
   doc.addEventListener('click', onClick);
 

@@ -500,6 +500,26 @@ describe('enhanceMermaid: the source button', () => {
     expect(toggle().getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('scrolls the source into view when it opens, only as far as needed', () => {
+    setupDrawn();
+    const scroll = vi.fn();
+    panel().scrollIntoView = scroll;
+    click(toggle());
+    expect(scroll).toHaveBeenCalledOnce();
+    expect(scroll.mock.calls[0]![0]).toMatchObject({ block: 'nearest' });
+    click(toggle());
+    expect(scroll).toHaveBeenCalledOnce();
+  });
+
+  it('scrolls without animation for someone who prefers reduced motion', () => {
+    setupDrawn();
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
+    const scroll = vi.fn();
+    panel().scrollIntoView = scroll;
+    click(toggle());
+    expect(scroll).toHaveBeenCalledWith({ block: 'nearest', behavior: 'auto' });
+  });
+
   it('adds no button to a diagram whose source it never saw', () => {
     setup(`<pre class="mermaid">${RENDERED}</pre>`);
     expect($$('.mermaid-enlarge')).toHaveLength(1);
