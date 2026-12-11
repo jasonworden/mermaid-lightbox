@@ -25,6 +25,8 @@ brew bundle
 
 Keep the library dependency-free and inside the size budgets in `scripts/check-size.mjs`.
 
+Merging to `main` republishes the [demo pages](demo/README.md) at <https://mermaid-lightbox.jasonworden.com/>, so a change to them goes live on merge.
+
 ## Pull request titles
 
 Pull requests are squash-merged, so the title becomes the commit message on `main`. It must use a [Conventional Commits](https://www.conventionalcommits.org/) type: `feat:`, `fix:`, `perf:`, `docs:`, `test:`, `refactor:`, `build:`, `ci:`, `chore:`, `style:` or `revert:`. A scope is allowed but not required, as in `fix(clone): …` or `chore(ci): …`. The `pr-title` workflow checks it and re-runs when the title is edited.

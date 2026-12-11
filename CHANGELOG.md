@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- No change to the library. The demo pages are now hosted at <https://mermaid-lightbox.jasonworden.com/>, published from `main` by the `pages` workflow.
 - No change to the library. CI pins its actions to commit SHAs, runs each check as its own step and adds spelling (typos), unused code (knip), workflow (actionlint, zizmor), CodeQL and pull request title checks; Dependabot keeps the actions and dev dependencies current. `pnpm verify` runs the new checks; publishing runs `pnpm verify:node`. The repository now has a Code of Conduct.
 
 ## 0.3.0
