@@ -117,6 +117,11 @@ pre.mermaid {
   text-align: center;
 }
 
+/* The library's figure has the space around a diagram, with its buttons in it. */
+.mermaid-figure > pre.mermaid {
+  margin: 0;
+}
+
 /* Hide the source until Mermaid has drawn it. */
 pre.mermaid:not([data-processed]) {
   visibility: hidden;

@@ -57,6 +57,7 @@ describe('enhanceMermaid: creating the button', () => {
     expect(button.type).toBe('button');
     expect(button.getAttribute('aria-haspopup')).toBe('dialog');
     expect(button.getAttribute('aria-label')).toBe('Enlarge flowchart');
+    expect(button.title).toBe('Enlarge flowchart');
     expect(figure.hasAttribute('data-mermaid-lightbox-ready')).toBe(true);
   });
 
@@ -456,6 +457,211 @@ describe('enhanceMermaid: the dialog', () => {
     expect(dialog().open).toBe(true);
     lightbox.close();
     expect(dialog().open).toBe(false);
+  });
+});
+
+describe('enhanceMermaid: the source button', () => {
+  // Escaped as it would be in a page's HTML.
+  const SOURCE = '\n      flowchart LR\n        A --&gt; B\n    ';
+  const CODE = 'flowchart LR\n  A --> B';
+  const NONE = '.mermaid-source-toggle, .mermaid-source';
+  const toggle = () => $<HTMLButtonElement>('.mermaid-source-toggle');
+  const panel = () => $('pre.mermaid-source');
+
+  /** A page whose diagram the library saw before Mermaid drew it. */
+  function setupDrawn(options?: EnhanceOptions) {
+    const lightbox = setup(`<pre class="mermaid">${SOURCE}</pre>`, options);
+    render($('pre.mermaid'));
+    lightbox.refresh();
+    return lightbox;
+  }
+
+  it('adds a labelled button and a hidden panel with the source Mermaid drew over', () => {
+    setupDrawn();
+    expect(toggle().parentElement).toBe($('.mermaid-figure'));
+    expect(toggle().type).toBe('button');
+    expect(toggle().getAttribute('aria-label')).toBe('Show flowchart source');
+    expect(toggle().title).toBe('Show flowchart source');
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    expect(toggle().hasAttribute('aria-haspopup')).toBe(false);
+    expect(panel().previousElementSibling).toBe($('.mermaid-figure'));
+    expect(panel().hidden).toBe(true);
+    expect(panel().querySelector('code')!.textContent).toBe(CODE);
+  });
+
+  it('shows and hides the source, without opening the dialog', () => {
+    setupDrawn();
+    click(toggle());
+    expect(panel().hidden).toBe(false);
+    expect(toggle().getAttribute('aria-expanded')).toBe('true');
+    expect(dialog().open).toBe(false);
+    click(toggle());
+    expect(panel().hidden).toBe(true);
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('adds no button to a diagram whose source it never saw', () => {
+    setup(`<pre class="mermaid">${RENDERED}</pre>`);
+    expect($$('.mermaid-enlarge')).toHaveLength(1);
+    expect($$(NONE)).toHaveLength(0);
+  });
+
+  it('takes the source from data-mermaid-source-text', () => {
+    setup(
+      `<pre class="mermaid" data-mermaid-source-text="pie&#10;  &quot;A&quot; : 1">${RENDERED}</pre>`,
+    );
+    expect(panel().textContent).toBe('pie\n  "A" : 1');
+  });
+
+  it('reads the source of a diagram added later, even if it is drawn before the scan', async () => {
+    setup('<main></main>');
+    $('main').innerHTML = `<pre class="mermaid">${SOURCE}</pre>`;
+    // Let the observer see the source, then draw before the frame's scan.
+    await new Promise((resolve) => setTimeout(resolve));
+    render($('pre.mermaid'));
+    await settle();
+    expect(panel().textContent).toBe(CODE);
+  });
+
+  it('reads the source of a diagram added and drawn at once, from the text Mermaid took out', async () => {
+    setup('<main></main>');
+    $('main').innerHTML = `<pre class="mermaid">${SOURCE}</pre>`;
+    // Mermaid empties the element before the observer hears of it.
+    $('pre.mermaid').replaceChildren();
+    render($('pre.mermaid'));
+    await settle();
+    expect(panel().textContent).toBe(CODE);
+  });
+
+  it('adds none with source: false', () => {
+    setupDrawn({ source: false });
+    expect($$('.mermaid-enlarge')).toHaveLength(1);
+    expect($$(NONE)).toHaveLength(0);
+  });
+
+  it('lets data-mermaid-source turn it on or off for a page, a section or a diagram', () => {
+    const pre = (attrs: string) => `<pre class="mermaid" ${attrs}>${SOURCE}</pre>`;
+    const page =
+      `<section data-mermaid-source="off">${pre('id="off"')}` +
+      `${pre('id="on" data-mermaid-source="on"')}</section>${pre('id="default"')}`;
+    const withSource = (options: EnhanceOptions) => {
+      handle?.destroy();
+      const lightbox = setup(page, options);
+      for (const diagram of $$('pre.mermaid')) render(diagram);
+      lightbox.refresh();
+      return $$('.mermaid-source-toggle').map(
+        (button) => button.parentElement!.querySelector('pre.mermaid')!.id,
+      );
+    };
+    expect(withSource({})).toEqual(['on', 'default']);
+    expect(withSource({ source: false })).toEqual(['on']);
+  });
+
+  it('takes the button and panel away when the attribute turns it off', () => {
+    const lightbox = setupDrawn();
+    $('.mermaid-figure').setAttribute('data-mermaid-source', 'off');
+    lightbox.refresh();
+    expect($$(NONE)).toHaveLength(0);
+  });
+
+  it('uses replacement text for its accessible name', () => {
+    setupDrawn({ text: { source: (label) => `Quelltext: ${label}` } });
+    expect(toggle().getAttribute('aria-label')).toBe('Quelltext: flowchart');
+  });
+
+  it("goes inside the diagram's element with placement 'inside', the panel after it", () => {
+    setupDrawn({ placement: 'inside' });
+    expect(toggle().parentElement).toBe($('pre.mermaid'));
+    expect(panel().previousElementSibling).toBe($('pre.mermaid'));
+  });
+
+  it('keeps the panel open, with the new source, when a framework redraws the diagram', async () => {
+    setupDrawn({ placement: 'inside' });
+    click(toggle());
+    const pre = $('pre.mermaid');
+    pre.textContent = 'pie\n  "A" : 1';
+    await settle();
+    expect($$('.mermaid-source')).toHaveLength(1);
+    render(pre);
+    await settle();
+    expect(panel().hidden).toBe(false);
+    expect(panel().textContent).toBe('pie\n  "A" : 1');
+    expect(toggle().getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('takes away the panel of a diagram that has gone', async () => {
+    setupDrawn({ placement: 'inside' });
+    $('pre.mermaid').replaceWith(document.createElement('p'));
+    await settle();
+    expect($$('.mermaid-source')).toHaveLength(0);
+  });
+
+  it('settles: a scan with nothing to do changes nothing', async () => {
+    const lightbox = setupDrawn();
+    await settle();
+    const scans = countScans();
+    lightbox.refresh();
+    await settle();
+    expect(scans()).toBe(1);
+  });
+
+  describe('with a source block that came with the page', () => {
+    // `hidden=""` is how the page reads back, which the destroy() test compares.
+    const BLOCK =
+      '<div class="mermaid-source" hidden=""><pre class="themed"><b>pie</b></pre></div>';
+    const given = () => $('div.mermaid-source');
+
+    it("shows the page's block in a figure, and builds none of its own", () => {
+      setup(
+        `<div class="mermaid-figure"><pre class="mermaid">${RENDERED}</pre>${BLOCK}</div><p>after</p>`,
+      );
+      expect($$('.mermaid-source')).toHaveLength(1);
+      expect(toggle().getAttribute('aria-expanded')).toBe('false');
+      click(toggle());
+      expect(given().hidden).toBe(false);
+      expect(toggle().getAttribute('aria-expanded')).toBe('true');
+      expect(given().innerHTML).toBe('<pre class="themed"><b>pie</b></pre>');
+    });
+
+    it('finds the block right after the diagram, for either placement', () => {
+      for (const placement of ['wrap', 'inside'] as const) {
+        handle?.destroy();
+        setup(`<pre class="mermaid">${RENDERED}</pre>${BLOCK}`, { placement });
+        expect($$('.mermaid-source')).toHaveLength(1);
+        click(toggle());
+        expect(given().hidden).toBe(false);
+      }
+    });
+
+    it('prefers it to the source it read', () => {
+      const lightbox = setup(`<pre class="mermaid">${SOURCE}</pre>${BLOCK}`);
+      render($('pre.mermaid'));
+      lightbox.refresh();
+      expect($$('.mermaid-source')).toEqual([given()]);
+    });
+
+    it('hides the block and adds no button where the source button is off', () => {
+      setup(`<pre class="mermaid">${RENDERED}</pre>${BLOCK.replace(' hidden=""', '')}`, {
+        source: false,
+      });
+      expect($$('.mermaid-source-toggle')).toHaveLength(0);
+      expect(given().hidden).toBe(true);
+    });
+
+    it('leaves the block on the page after destroy()', () => {
+      setup(`<pre class="mermaid">${RENDERED}</pre>${BLOCK}`).destroy();
+      handle = undefined;
+      expect(document.body.innerHTML).toBe(`<pre class="mermaid">${RENDERED}</pre>${BLOCK}`);
+    });
+  });
+
+  it('is taken away by destroy()', () => {
+    const lightbox = setupDrawn();
+    lightbox.destroy();
+    handle = undefined;
+    expect(document.body.innerHTML).toBe(
+      `<pre class="mermaid" data-processed="true">${RENDERED}</pre>`,
+    );
   });
 });
 

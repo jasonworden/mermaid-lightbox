@@ -37,9 +37,9 @@
     </header>
     <h1>Enlarge any Mermaid diagram</h1>
     <p class="lede">
-      Each diagram gets an Enlarge button in its top-right corner. Click the button or the diagram
-      to open it in a dialog; press Escape, click outside the panel or use the close button to close
-      it.
+      Each diagram gets an Enlarge button above its top-right corner. Click the button or the
+      diagram to open it in a dialog; press Escape, click outside the panel or use the close button
+      to close it. The button beside it shows the diagram's Mermaid source.
     </p>
     <p>
       <a href="vue.html">The same in Vue</a>, where the diagrams re-render and the library runs with
@@ -93,6 +93,10 @@ pie title Page weight
     <script type="module">
       import { enhanceMermaid } from '../dist/mermaid-lightbox.js';
 
+      // Before Mermaid loads, so the library reads each diagram's source
+      // before Mermaid draws over it.
+      enhanceMermaid({ selector: 'pre.mermaid' });
+
       // Mermaid 12 unless the address says `?mermaid=11`.
       const major = new URLSearchParams(location.search).get('mermaid') === '11' ? 11 : 12;
       const mermaidRoot = `../node_modules/mermaid-${major}`;
@@ -102,7 +106,6 @@ pie title Page weight
 
       const dark = matchMedia('(prefers-color-scheme: dark)').matches;
       mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'default' });
-      enhanceMermaid({ selector: 'pre.mermaid' });
       await mermaid.run({ querySelector: 'pre.mermaid' });
     </script>
   </body>

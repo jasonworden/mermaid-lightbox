@@ -51,9 +51,26 @@ test('diagrams that Vue re-renders keep one working Enlarge button', async ({
   await expectOneButtonEach(page, 2);
   await expectOpens(page, 'sequence diagram');
 
+  // Each diagram's source button is inside it too. An open source stays open
+  // through a redraw and shows the new source.
+  await expect(page.locator('pre.mermaid > .mermaid-source-toggle')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Show sequence diagram source' }).click();
+  await expect(page.locator('pre.mermaid-source:visible')).toContainText('sequenceDiagram');
+  await page.getByRole('button', { name: 'Show a flowchart instead' }).click();
+  await expect(page.locator('pre.mermaid-source:visible')).toContainText('flowchart LR');
+  await expect(page.getByRole('button', { name: 'Show flowchart source' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  await page.getByRole('button', { name: 'Show a sequence diagram instead' }).click();
+  await page.getByRole('button', { name: 'Show sequence diagram source' }).click();
+  await expect(page.locator('pre.mermaid-source:visible')).toHaveCount(0);
+  await expect(page.locator('pre.mermaid-source')).toHaveCount(2);
+
   // Vue removes an element and later adds a new one.
   await page.getByRole('button', { name: 'Remove the pie chart' }).click();
   await expectOneButtonEach(page, 1);
+  await expect(page.locator('pre.mermaid-source')).toHaveCount(1);
   await page.getByRole('button', { name: 'Add the pie chart' }).click();
   await expect(page.getByRole('button', { name: 'Enlarge pie chart' })).toBeVisible();
   await expectOneButtonEach(page, 2);

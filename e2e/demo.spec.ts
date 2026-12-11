@@ -11,6 +11,9 @@ test('the demo page enhances every diagram', async ({ page, mermaidMajor }) => {
     new RegExp(`^Mermaid ${mermaidMajor}\\.`),
   );
   await expect(page.getByRole('button', { name: 'Enlarge flowchart' })).toHaveCount(2);
+  await expect(page.locator('.mermaid-source-toggle')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Show pie chart source' }).click();
+  await expect(page.locator('pre.mermaid-source:visible')).toHaveText(/^pie title Page weight/);
   await page.getByRole('button', { name: 'Enlarge sequence diagram' }).click();
   await expect(dialog(page)).toBeVisible();
   await expectCleanCopy(page);

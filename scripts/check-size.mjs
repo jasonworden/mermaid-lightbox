@@ -4,8 +4,8 @@ import { gzipSync } from 'node:zlib';
 
 /** Gzipped bytes. The ES build is left unminified for the bundler that imports it. */
 const BUDGETS = {
-  'mermaid-lightbox.js': 4000,
-  'mermaid-lightbox.iife.js': 3500,
+  'mermaid-lightbox.js': 4500,
+  'mermaid-lightbox.iife.js': 4000,
   'style.css': 2500,
 };
 

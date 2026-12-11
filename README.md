@@ -5,7 +5,8 @@ An Enlarge button and a modal dialog for [Mermaid](https://mermaid.js.org/) diag
 - **No duplicate IDs.** Mermaid scopes each diagram's CSS and arrowheads to IDs, so a plain copy of the SVG breaks the page's ID uniqueness. The enlarged copy gets its own IDs, and every reference to them is rewritten.
 - **A real dialog.** A native `<dialog>` opened with `showModal()`: focus stays inside, the page behind is inert, Escape closes it and focus returns to the button.
 - **Readable sizes.** The copy is fitted to the dialog between 0.75× and 2× its natural size. A diagram that would need to be smaller scrolls instead, and on phones the dialog is full-screen.
-- **Small.** About 2.8 KB of JavaScript and 1.7 KB of CSS, gzipped. No dependencies.
+- **The source, one click away.** A second button shows the Mermaid source under the diagram, for pages that teach as well as show.
+- **Small.** About 3.8 KB of JavaScript and 2.3 KB of CSS, gzipped. No dependencies.
 
 **[Try the demo](https://mermaid-lightbox.jasonworden.com/)** or read [the post that introduces it](https://jasonworden.com/blog/introducing-mermaid-lightbox/).
 
@@ -58,8 +59,9 @@ Call `enhanceMermaid()` once, before or after Mermaid runs. It watches the page,
 | `observe`            | `true`       | Watch the page with a `MutationObserver`. With `false`, call `refresh()` yourself.                                            |
 | `minScale`           | `0.75`       | Smallest scale a diagram is shown at. Below it the diagram scrolls.                                                           |
 | `maxScale`           | `2`          | Largest scale a diagram is shown at.                                                                                          |
+| `source`             | `true`       | Give each diagram a button that shows its Mermaid source. See [Source](#source).                                              |
 | `labels`             | `{}`         | Extra diagram names, keyed by the SVG's `aria-roledescription`.                                                               |
-| `text`               | English      | `enlarge(label)`, `enlarged(label)` and `close`: the accessible names, for translation.                                       |
+| `text`               | English      | `enlarge(label)`, `enlarged(label)`, `close` and `source(label)`: the accessible names, for translation.                      |
 
 `enhanceMermaid()` returns `{ dialog, refresh(), open(diagram), close(), destroy() }`. `destroy()` removes everything the call added.
 
@@ -82,6 +84,41 @@ flowchart TD
 ## Labels
 
 The button is named after the diagram: "Enlarge flowchart", "Enlarge sequence diagram". The name comes from the `aria-roledescription` Mermaid sets on the SVG, with "diagram" as the fallback for a type the library doesn't know. Add or change names with `labels`.
+
+## Source
+
+Beside Enlarge, each diagram has a `</>` button that shows its Mermaid source under it, and hides it again. Turn it off at whichever level suits:
+
+| Where       | How                                                                      |
+| ----------- | ------------------------------------------------------------------------ |
+| Everywhere  | `enhanceMermaid({ source: false })`                                      |
+| One page    | `<body data-mermaid-source="off">`, or the same on any element around it |
+| One diagram | `<pre class="mermaid" data-mermaid-source="off">`                        |
+
+The nearest attribute wins, and `data-mermaid-source="on"` turns the button back on inside something that turned it off, or under `source: false`. The attribute is read when a diagram is drawn; after changing it later, call `refresh()`.
+
+Mermaid replaces a diagram's source with the drawing and keeps no copy, so the library reads the text before Mermaid draws. That works when `enhanceMermaid()` runs before `mermaid.run()`, and for diagrams added later. Where it can't, because Mermaid ran first or the page draws with `mermaid.render()`, name the source yourself:
+
+```html
+<pre class="mermaid" data-mermaid-source-text="flowchart LR&#10;  A --> B">…</pre>
+```
+
+A diagram whose source isn't known gets no button.
+
+### Your own source block
+
+The block the library builds is plain text. To show the source with your site's highlighting, put a `.mermaid-source` element in the diagram's figure, or right after the diagram, and the button shows and hides that instead:
+
+```html
+<div class="mermaid-figure">
+  <pre class="mermaid">flowchart LR …</pre>
+  <div class="mermaid-source" hidden>
+    <!-- the code block your site generator renders for the same source -->
+  </div>
+</div>
+```
+
+The library leaves the block's contents and styling alone, and `destroy()` leaves it on the page. Give it `hidden` so it starts closed. In a Markdown pipeline, the plugin that turns a `mermaid` fence into a diagram can emit the fence a second time inside this wrapper, for the highlighter to render like any other code block.
 
 ## Markup you already have
 
@@ -120,7 +157,7 @@ Three packages do something similar, each for one docs framework. As of December
 | [docsify-mermaid-zoom](https://www.npmjs.com/package/docsify-mermaid-zoom) 3.0.0                             | None: pan and zoom in place, with d3.                                            | None. Its two buttons are icons with no accessible name.                                                                   |
 | [docusaurus-plugin-mermaid-pan-zoom](https://www.npmjs.com/package/docusaurus-plugin-mermaid-pan-zoom) 1.7.0 | A plain `cloneNode(true)`, so every ID in the diagram is duplicated in the page. | A `<div>` overlay with no dialog role; focus isn't moved into it or returned. Escape closes, and its buttons are labelled. |
 
-They do offer what this library doesn't: pan and zoom, and in the Docusaurus plugin, copying the source.
+They do offer what this library doesn't: pan and zoom, and in the Docusaurus plugin, copying the source to the clipboard.
 
 ## Styling
 
@@ -134,6 +171,9 @@ Set these custom properties on `:root` or any ancestor. The defaults are system 
 | `--mermaid-lightbox-hover`    | Close button background on hover    |
 | `--mermaid-lightbox-backdrop` | Colour behind the panel             |
 | `--mermaid-lightbox-radius`   | Corner radius of the panel          |
+| `--mermaid-lightbox-gutter`   | Space above and below each diagram  |
+
+The buttons sit in the space above the diagram, 2.5rem by default, so they never cover it. With `--mermaid-lightbox-gutter: 0` they sit over its top-right corner instead.
 
 The copy in the dialog keeps the colours Mermaid drew it with. If your theme toggle redraws diagrams, pass its event in `closeOn`.
 

@@ -10,15 +10,19 @@
  *   --mermaid-lightbox-hover     close button background on hover
  *   --mermaid-lightbox-backdrop  colour behind the panel
  *   --mermaid-lightbox-radius    corner radius of the panel
+ *   --mermaid-lightbox-gutter    space above and below a diagram; the buttons
+ *                                sit in the space above (0 puts them over it)
  *
  * The defaults are system colours, which follow the page's `color-scheme`.
  */
 
-/* Each diagram and its Enlarge button. The button sits in the diagram's
-   top-right corner: the only cue on touch screens, and the keyboard route. */
+/* Each diagram and its buttons. They sit in a gutter above the diagram's
+   top-right corner, so they never cover it, with the same space below to
+   balance it. Enlarge is the only cue on touch screens, and the keyboard route. */
 .mermaid-figure,
 .mermaid-lightbox-host {
   position: relative;
+  padding-block: var(--mermaid-lightbox-gutter, 2.5rem);
 }
 .mermaid-lightbox-clickable svg {
   cursor: zoom-in;
@@ -26,7 +30,8 @@
 .mermaid-lightbox-clickable svg a {
   cursor: pointer;
 }
-.mermaid-enlarge {
+.mermaid-enlarge,
+.mermaid-source-toggle {
   position: absolute;
   top: 0;
   right: 0;
@@ -46,9 +51,58 @@
   opacity: 0.7;
   cursor: zoom-in;
 }
+.mermaid-source-toggle {
+  right: 2.375rem;
+  cursor: pointer;
+}
 .mermaid-enlarge:hover,
-.mermaid-enlarge:focus-visible {
+.mermaid-enlarge:focus-visible,
+.mermaid-source-toggle:hover,
+.mermaid-source-toggle:focus-visible,
+.mermaid-source-toggle[aria-expanded='true'] {
   opacity: 1;
+}
+.mermaid-source-toggle[aria-expanded='true'] {
+  border-color: currentColor;
+}
+/* The diagram's source, shown under it by the source button. After the figure
+   it sits in the gutter below the diagram, close to it. */
+.mermaid-source {
+  margin: calc(0.5rem - var(--mermaid-lightbox-gutter, 2.5rem)) 0 1rem;
+}
+.mermaid-figure > .mermaid-source {
+  margin: 0.5rem 0 0;
+}
+.mermaid-source[hidden] {
+  display: none;
+}
+/* The look of the block the library builds. One that came with the page keeps
+   its own. */
+.mermaid-source[data-mermaid-lightbox-created] {
+  box-sizing: border-box;
+  max-height: 24rem;
+  padding: 0.75rem 1rem;
+  overflow: auto;
+  border: 1px solid
+    var(--mermaid-lightbox-border, color-mix(in oklab, currentColor 25%, transparent));
+  border-radius: 0.375rem;
+  background: color-mix(in oklab, currentColor 5%, transparent);
+  color: var(--mermaid-lightbox-text, CanvasText);
+  font:
+    0.8125rem/1.6 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  text-align: left;
+  white-space: pre;
+  tab-size: 2;
+}
+.mermaid-source[data-mermaid-lightbox-created] > code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
 }
 /* Nothing to enlarge until Mermaid has drawn the diagram. This matters for a
    button that is already in the page's markup. */
@@ -59,14 +113,22 @@
 /* Both icons are masks filled with the text colour, so the buttons need no
    markup of their own. */
 .mermaid-enlarge::before,
+.mermaid-source-toggle::before,
 .mermaid-lightbox-close::before {
   content: '';
   flex: none;
   background-color: currentColor;
 }
-.mermaid-enlarge::before {
+.mermaid-enlarge::before,
+.mermaid-source-toggle::before {
   width: 1rem;
   height: 1rem;
+}
+.mermaid-source-toggle::before {
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m16 18 6-6-6-6M8 6l-6 6 6 6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.mermaid-enlarge::before {
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7'/%3E%3C/svg%3E")
     center / contain no-repeat;
 }
@@ -80,6 +142,7 @@
    fill; paint it with the system button text colour instead. */
 @media (forced-colors: active) {
   .mermaid-enlarge::before,
+  .mermaid-source-toggle::before,
   .mermaid-lightbox-close::before {
     forced-color-adjust: none;
     background-color: ButtonText;

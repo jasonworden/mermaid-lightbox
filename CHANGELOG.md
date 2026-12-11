@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.4.0
+
+- Each diagram gets a second button, `</>`, beside Enlarge. It shows the diagram's Mermaid source under it and hides it again. The source is the text the element held before Mermaid drew it, so `enhanceMermaid()` has to see the diagram first: call it before `mermaid.run()`, or give the diagram a `data-mermaid-source-text` attribute. A diagram whose source isn't known gets no button.
+- The button is on by default. `source: false` turns it off everywhere, and a `data-mermaid-source="off"` or `"on"` attribute on a diagram or any ancestor, such as `<body>`, overrides the option for the diagrams inside. `text.source(label)` translates its accessible name.
+- The buttons no longer cover a corner of the diagram. A diagram's figure now has 2.5rem of padding above and below it, and the buttons sit in the space above. This makes each diagram 5rem taller on the page; set `--mermaid-lightbox-gutter: 0` to put the buttons back over the diagram.
+- A page can supply the source block itself, to show it with its own highlighting: a `.mermaid-source` element in the diagram's figure, or right after the diagram, is shown and hidden by the button in place of the plain block the library builds.
+- The Enlarge, source and close buttons now show their names as tooltips on hover, as well as giving them to assistive technology.
+- The size budgets rise from 4000 B to 4500 B for the ES module and from 3500 B to 4000 B for the script-tag bundle, gzipped.
+
 ## 0.3.1
 
 - Enlarge buttons now appear in a hidden tab, such as one opened in the background. A browser runs no animation frames there, so the scan that waits for one now runs after 100 ms at the latest.

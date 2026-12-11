@@ -1,0 +1,101 @@
+import {
+  FLOWCHART,
+  WIDE_FLOWCHART,
+  addDiagrams,
+  dialog,
+  enhance,
+  expect,
+  openHarness,
+  test,
+} from './helpers';
+
+test.beforeEach(async ({ page, mermaidMajor }) => {
+  await openHarness(page, mermaidMajor);
+});
+
+test('the source button shows and hides the source Mermaid drew over', async ({ page }) => {
+  await enhance(page);
+  await addDiagrams(page, [FLOWCHART]);
+  const button = page.getByRole('button', { name: 'Show flowchart source' });
+  const source = page.locator('pre.mermaid-source');
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await expect(source).toBeHidden();
+
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await expect(source).toBeVisible();
+  await expect(source).toHaveText(FLOWCHART, { useInnerText: true });
+  await expect(dialog(page)).toBeHidden();
+
+  await button.click();
+  await expect(source).toBeHidden();
+});
+
+test('a diagram drawn before the library ran has no source button, unless it names its source', async ({
+  page,
+}) => {
+  await addDiagrams(page, [FLOWCHART, FLOWCHART]);
+  await page
+    .locator('pre.mermaid')
+    .last()
+    .evaluate((pre, text) => pre.setAttribute('data-mermaid-source-text', text), FLOWCHART);
+  await enhance(page);
+  await expect(page.locator('.mermaid-enlarge')).toHaveCount(2);
+  await expect(page.locator('.mermaid-source-toggle')).toHaveCount(1);
+  await expect(page.locator('pre.mermaid-source code')).toHaveText(FLOWCHART, {
+    useInnerText: true,
+  });
+});
+
+test('source: false and data-mermaid-source turn the button off and on', async ({ page }) => {
+  await enhance(page, { source: false });
+  await addDiagrams(page, [FLOWCHART]);
+  await addDiagrams(page, [FLOWCHART], '<pre class="mermaid" data-mermaid-source="on"></pre>');
+  await expect(page.locator('.mermaid-enlarge')).toHaveCount(2);
+  await expect(page.locator('.mermaid-source-toggle')).toHaveCount(1);
+  await expect(page.locator('[data-mermaid-source="on"] ~ .mermaid-source-toggle')).toHaveCount(1);
+});
+
+test("a source block that came with the page is shown as it is, with the page's styling", async ({
+  page,
+}) => {
+  await enhance(page);
+  await addDiagrams(
+    page,
+    [FLOWCHART],
+    `<div class="mermaid-figure"><pre class="mermaid"></pre>
+       <div class="mermaid-source" hidden><pre style="border: 3px solid red"><b>themed</b></pre></div>
+     </div>`,
+  );
+  const source = page.locator('.mermaid-source');
+  await expect(source).toHaveCount(1);
+  await expect(source).toBeHidden();
+  await page.getByRole('button', { name: 'Show flowchart source' }).click();
+  await expect(source).toBeVisible();
+  await expect(source.locator('b')).toHaveText('themed');
+  // None of the built-in block's look is put on the page's own.
+  expect(await source.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('0px');
+  const svg = (await page.locator('pre.mermaid > svg').boundingBox())!;
+  expect((await source.boundingBox())!.y).toBeGreaterThanOrEqual(svg.y + svg.height);
+});
+
+for (const placement of ['wrap', 'inside'] as const) {
+  test(`the buttons sit above the diagram, not over it, with placement '${placement}'`, async ({
+    page,
+  }) => {
+    await enhance(page, { placement });
+    await addDiagrams(page, [WIDE_FLOWCHART]);
+    const svg = (await page.locator('pre.mermaid > svg').boundingBox())!;
+    const enlarge = (await page.locator('.mermaid-enlarge').boundingBox())!;
+    const toggle = (await page.locator('.mermaid-source-toggle').boundingBox())!;
+    expect(enlarge.y + enlarge.height).toBeLessThanOrEqual(svg.y);
+    expect(toggle.y + toggle.height).toBeLessThanOrEqual(svg.y);
+    expect(toggle.x + toggle.width).toBeLessThanOrEqual(enlarge.x);
+
+    // The open source sits under the diagram, as wide as the diagram's block.
+    await page.locator('.mermaid-source-toggle').click();
+    const source = (await page.locator('pre.mermaid-source').boundingBox())!;
+    expect(source.y).toBeGreaterThanOrEqual(svg.y + svg.height);
+  });
+}
