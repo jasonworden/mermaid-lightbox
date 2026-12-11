@@ -19,3 +19,17 @@ test('the demo page enhances every diagram', async ({ page, mermaidMajor }) => {
   await expect(page.getByRole('dialog', { name: 'Enlarged pie chart' })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+// A browser runs no animation frames in a hidden tab, such as one opened in the
+// background, so the buttons can't wait for one.
+test('the demo page enhances every diagram in a hidden tab', async ({ page, mermaidMajor }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(document, 'visibilityState', { get: () => 'hidden' });
+    Object.defineProperty(document, 'hidden', { get: () => true });
+    window.requestAnimationFrame = () => 0;
+  });
+  await page.goto(`/demo/?mermaid=${mermaidMajor}`);
+  await expect(page.locator('pre.mermaid svg')).toHaveCount(4);
+  await expect(page.locator('.mermaid-enlarge')).toHaveCount(4);
+  await expect(page.locator('.mermaid-figure[data-mermaid-lightbox-ready]')).toHaveCount(4);
+});

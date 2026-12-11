@@ -79,6 +79,8 @@ const BUTTON_CLASS = 'mermaid-enlarge';
 const READY = 'data-mermaid-lightbox-ready';
 /** Marks the elements this library created, so `destroy()` removes only those. */
 const CREATED = 'data-mermaid-lightbox-created';
+/** How long a scan waits for an animation frame before it runs anyway, as in a hidden tab. */
+const HIDDEN_TAB_DELAY = 100;
 
 const DEFAULT_TEXT: EnhanceText = {
   enlarge: (label) => `Enlarge ${label}`,
@@ -166,8 +168,7 @@ export function enhanceMermaid(options: EnhanceOptions = {}): LightboxHandle {
   };
 
   const scan = () => {
-    if (pending !== null) view.cancelAnimationFrame(pending);
-    pending = null;
+    cancelPending();
     for (const diagram of root.querySelectorAll(selector)) {
       if (lightbox.element.contains(diagram)) continue;
       const svg = renderedSvg(diagram);
@@ -251,13 +252,23 @@ export function enhanceMermaid(options: EnhanceOptions = {}): LightboxHandle {
   const diagramOrFigure = `${selector}, .${FIGURE_CLASS}`;
 
   // Mermaid draws in several steps and a busy page changes often, so scan at
-  // most once a frame, after the changes so far.
+  // most once a frame, after the changes so far. A hidden tab runs no frames,
+  // so a timer stands in for one there.
   const view = doc.defaultView ?? globalThis;
-  let pending: number | null = null;
+  let pending: { frame: number; timer: ReturnType<typeof setTimeout> } | null = null;
+  const cancelPending = () => {
+    if (pending === null) return;
+    view.cancelAnimationFrame(pending.frame);
+    view.clearTimeout(pending.timer);
+    pending = null;
+  };
   const observer = observe
     ? new MutationObserver((records) => {
         if (pending === null && records.some(needsScan)) {
-          pending = view.requestAnimationFrame(() => scan());
+          pending = {
+            frame: view.requestAnimationFrame(() => scan()),
+            timer: view.setTimeout(() => scan(), HIDDEN_TAB_DELAY),
+          };
         }
       })
     : null;
@@ -277,8 +288,7 @@ export function enhanceMermaid(options: EnhanceOptions = {}): LightboxHandle {
     close: lightbox.close,
     destroy() {
       observer?.disconnect();
-      if (pending !== null) view.cancelAnimationFrame(pending);
-      pending = null;
+      cancelPending();
       doc.removeEventListener('click', onClick);
       lightbox.destroy();
       for (const button of root.querySelectorAll(`.${BUTTON_CLASS}[${CREATED}]`)) button.remove();

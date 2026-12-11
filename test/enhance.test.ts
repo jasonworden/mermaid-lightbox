@@ -151,6 +151,24 @@ describe('enhanceMermaid: creating the button', () => {
     expect(scans()).toBe(1);
   });
 
+  it('scans without an animation frame, as in a hidden tab', async () => {
+    vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(0);
+    setup('<pre class="mermaid">flowchart LR</pre>');
+    render($('pre.mermaid'));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect($$('.mermaid-enlarge')).toHaveLength(1);
+  });
+
+  it('runs one scan when both the frame and the timer would', async () => {
+    setup('<pre class="mermaid">flowchart LR</pre>');
+    await settle();
+    const scans = countScans();
+    render($('pre.mermaid'));
+    await settle();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(scans()).toBe(1);
+  });
+
   it('does not scan for changes outside any diagram', async () => {
     setup(`<main><pre class="mermaid">${RENDERED}</pre></main>`);
     await settle();
