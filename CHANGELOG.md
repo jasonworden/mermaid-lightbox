@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.7.0
+
+- `enhanceImages()` gives images the same Enlarge button and dialog as diagrams. It does nothing unless a page calls it. `selector` chooses the images, and a `data-mermaid-lightbox="off"` or `"on"` attribute on an image or any element around it leaves images out or puts them back. An image is shown no larger than its natural size, from the widest candidate in its `srcset`; images inside links, inside Mermaid diagrams and in either dialog are skipped, so it runs beside `enhanceMermaid()` without enlarging a diagram twice. The demo page has an image.
+- The size budgets rise to 5500 B for the ES module, 5000 B for the script-tag bundle and 2750 B for the stylesheet, gzipped.
 - The README shows how to set the custom properties, and where `--mermaid-lightbox-source-gap` has to be set to reach the source block.
 
 ## 0.6.0

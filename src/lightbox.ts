@@ -1,24 +1,22 @@
-import { cloneForLightbox } from './clone';
-import { type ScaleLimits, lightboxScale, naturalSize } from './scale';
+import { type ScaleLimits, type Size, lightboxScale } from './scale';
 
-export interface LightboxText {
-  /** Accessible name of the dialog, given the diagram's label. */
-  enlarged: (label: string) => string;
-  /** Accessible name of the dialog's close button. */
-  close: string;
-}
-
-export interface LightboxConfig {
+/** What the dialog shows, and how to name and size it. */
+interface LightboxContent {
+  /** The element to show: a copy, never the one on the page. */
+  node: HTMLElement | SVGElement;
+  /** Its size at a scale of 1. */
+  natural: Size;
   limits: ScaleLimits;
-  text: LightboxText;
-  /** Names of events on `document` that close the dialog. */
-  closeOn: readonly string[];
+  /** Accessible name of the dialog. */
+  name: string;
+  /** Accessible name of the close button. */
+  close: string;
 }
 
 export interface Lightbox {
   readonly element: HTMLDialogElement;
-  /** Show a copy of `svg`. Focus returns to `opener` when the dialog closes. */
-  open(svg: SVGSVGElement, opener: HTMLElement | null, label: string): void;
+  /** Show `content`. Focus returns to `opener` when the dialog closes. */
+  open(content: LightboxContent, opener: HTMLElement | null): void;
   close(): void;
   /** Close the dialog, remove it from the page and stop listening for events. */
   destroy(): void;
@@ -41,7 +39,11 @@ function contentBox(el: HTMLElement) {
  * It is a native <dialog> opened with showModal(): the browser keeps focus
  * inside it, makes the rest of the page inert and closes it on Escape.
  */
-export function createLightbox(doc: Document, config: LightboxConfig): Lightbox {
+export function createLightbox(
+  doc: Document,
+  closeOn: readonly string[],
+  closeName: string,
+): Lightbox {
   const dialog = doc.createElement('dialog');
   dialog.className = 'mermaid-lightbox';
   const panel = doc.createElement('div');
@@ -49,8 +51,11 @@ export function createLightbox(doc: Document, config: LightboxConfig): Lightbox 
   const closeButton = doc.createElement('button');
   closeButton.type = 'button';
   closeButton.className = 'mermaid-lightbox-close';
-  closeButton.setAttribute('aria-label', config.text.close);
-  closeButton.title = config.text.close;
+  const nameClose = (name: string) => {
+    closeButton.setAttribute('aria-label', name);
+    closeButton.title = name;
+  };
+  nameClose(closeName);
   const inner = doc.createElement('div');
   inner.className = 'mermaid-lightbox-inner';
   panel.append(closeButton, inner);
@@ -59,17 +64,17 @@ export function createLightbox(doc: Document, config: LightboxConfig): Lightbox 
 
   // The control that opened the dialog; focus returns to it on close.
   let opener: HTMLElement | null = null;
+  let shown: LightboxContent | null = null;
 
   /**
-   * Size the copy to fill the space the dialog allows, within the scale
+   * Size the content to fill the space the dialog allows, within its scale
    * limits. The panel shrinks to fit the diagram, so measure the dialog and
    * subtract what the panel adds around the diagram: its padding, the close
    * button's row and the gap below it.
    */
-  const sizeDiagram = () => {
-    const svg = inner.querySelector<SVGSVGElement>(':scope > svg');
-    const natural = svg && naturalSize(svg);
-    if (!svg || !natural) return;
+  const size = () => {
+    if (!shown) return;
+    const { node, natural, limits } = shown;
     const box = contentBox(dialog);
     const panelStyle = getComputedStyle(panel);
     const available = {
@@ -81,10 +86,10 @@ export function createLightbox(doc: Document, config: LightboxConfig): Lightbox 
         closeButton.offsetHeight -
         px(panelStyle.rowGap),
     };
-    const scale = lightboxScale(natural, available, config.limits);
-    svg.style.width = `${natural.width * scale}px`;
-    svg.style.height = `${natural.height * scale}px`;
-    svg.style.maxWidth = 'none';
+    const scale = lightboxScale(natural, available, limits);
+    node.style.width = `${natural.width * scale}px`;
+    node.style.height = `${natural.height * scale}px`;
+    node.style.maxWidth = 'none';
   };
 
   const close = () => {
@@ -96,6 +101,7 @@ export function createLightbox(doc: Document, config: LightboxConfig): Lightbox 
   dialog.addEventListener('close', () => {
     if (dialog.open) return;
     inner.replaceChildren();
+    shown = null;
     const returnTarget = opener;
     opener = null;
     returnTarget?.focus();
@@ -109,21 +115,23 @@ export function createLightbox(doc: Document, config: LightboxConfig): Lightbox 
   });
 
   const onResize = () => {
-    if (dialog.open) sizeDiagram();
+    if (dialog.open) size();
   };
   const view = doc.defaultView;
   view?.addEventListener('resize', onResize);
-  for (const name of config.closeOn) doc.addEventListener(name, close);
+  for (const name of closeOn) doc.addEventListener(name, close);
 
   return {
     element: dialog,
-    open(svg, from, label) {
+    open(content, from) {
       if (dialog.open) return;
       opener = from;
-      inner.replaceChildren(cloneForLightbox(svg));
-      dialog.setAttribute('aria-label', config.text.enlarged(label));
+      shown = content;
+      inner.replaceChildren(content.node);
+      dialog.setAttribute('aria-label', content.name);
+      nameClose(content.close);
       dialog.showModal();
-      sizeDiagram();
+      size();
       inner.scrollTo?.(0, 0);
     },
     close,
@@ -131,7 +139,7 @@ export function createLightbox(doc: Document, config: LightboxConfig): Lightbox 
       opener = null;
       close();
       view?.removeEventListener('resize', onResize);
-      for (const name of config.closeOn) doc.removeEventListener(name, close);
+      for (const name of closeOn) doc.removeEventListener(name, close);
       dialog.remove();
     },
   };

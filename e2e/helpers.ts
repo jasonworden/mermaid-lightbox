@@ -59,7 +59,8 @@ export async function enhance(page: Page, options: Record<string, unknown> = {})
   }, options);
 }
 
-export const dialog = (page: Page) => page.locator('dialog.mermaid-lightbox');
+/** The diagram dialog: the first one, as `enhanceImages()` adds its own after it. */
+export const dialog = (page: Page) => page.locator('dialog.mermaid-lightbox').first();
 
 /**
  * IDs in the enlarged copy that something outside it also has. (Mermaid repeats

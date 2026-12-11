@@ -6,7 +6,8 @@ An Enlarge button and a modal dialog for [Mermaid](https://mermaid.js.org/) diag
 - **A real dialog.** A native `<dialog>` opened with `showModal()`: focus stays inside, the page behind is inert, Escape closes it and focus returns to the button.
 - **Readable sizes.** The copy is fitted to the dialog between 0.75× and 2× its natural size. A diagram that would need to be smaller scrolls instead, and on phones the dialog is full-screen.
 - **The source, one click away.** A second button shows the Mermaid source under the diagram, for pages that teach as well as show.
-- **Small.** About 3.8 KB of JavaScript and 2.3 KB of CSS, gzipped. No dependencies.
+- **Images too, if you want them.** `enhanceImages()` gives photos and screenshots the same button and dialog. It's off unless you call it.
+- **Small.** About 4.7 KB of JavaScript and 2.5 KB of CSS, gzipped, with images; a bundler drops `enhanceImages()` if you don't import it. No dependencies.
 
 **[Try the demo](https://mermaid-lightbox.jasonworden.com/)** or read [the post that introduces it](https://jasonworden.com/blog/introducing-mermaid-lightbox/).
 
@@ -119,6 +120,44 @@ The block the library builds is plain text. To show the source with your site's 
 ```
 
 The library leaves the block's contents and styling alone, and `destroy()` leaves it on the page. Give it `hidden` so it starts closed. In a Markdown pipeline, the plugin that turns a `mermaid` fence into a diagram can emit the fence a second time inside this wrapper, for the highlighter to render like any other code block.
+
+## Images
+
+The same dialog works for images, but only on a page that asks for it:
+
+```js
+import { enhanceImages } from "mermaid-lightbox";
+
+enhanceImages({ selector: "article img" });
+```
+
+Each image gets an Enlarge button over its top-right corner, named from its `alt` text ("Enlarge image: A cat"), and clicking the image opens it too. The dialog shows the image no larger than its natural size, shrunk to fit the screen. For a responsive image, it asks for the widest candidate in the `srcset`. An image inside a link is left alone, since clicking it already goes somewhere, and so is any image inside a Mermaid diagram or either dialog: `enhanceImages()` and `enhanceMermaid()` can run on the same page with a broad selector, and each control opens only its own dialog.
+
+Choose images at whichever level suits:
+
+| Where                | How                                                                                    |
+| -------------------- | -------------------------------------------------------------------------------------- |
+| A part of every page | `enhanceImages({ selector: "article img" })`                                           |
+| Leave one page out   | `<body data-mermaid-lightbox="off">`, or the same on any element around the images     |
+| Leave one image out  | `<img data-mermaid-lightbox="off" …>`                                                  |
+| Only images you mark | `enhanceImages({ selector: "img[data-mermaid-lightbox='on']" })`, then mark each image |
+
+The nearest attribute wins, so `data-mermaid-lightbox="on"` turns an image back on inside something that turned it off. After changing the attribute, call `refresh()`.
+
+Each image, or the `<picture>` around it, goes in a new `<span class="mermaid-lightbox-image">`. The wrapper is a block as wide as the image; style it to centre an image or add space around it.
+
+| Option             | Default    | What it does                                                                         |
+| ------------------ | ---------- | ------------------------------------------------------------------------------------ |
+| `selector`         | `'img'`    | Selects the images to enlarge.                                                       |
+| `root`             | `document` | Where to look for images.                                                            |
+| `closeOn`          | `[]`       | Names of events on `document` that close the dialog.                                 |
+| `openOnImageClick` | `true`     | Clicking the image opens the dialog too.                                             |
+| `observe`          | `true`     | Watch for images added later. With `false`, call `refresh()` yourself.               |
+| `minScale`         | `0`        | Smallest scale an image is shown at. Below it the image scrolls; `0` always fits it. |
+| `maxScale`         | `1`        | Largest scale an image is shown at. Above 1 it would blur.                           |
+| `text`             | English    | `enlarge(alt)`, `enlarged(alt)` and `close`: the accessible names, for translation.  |
+
+`enhanceImages()` returns `{ dialog, refresh(), open(img), close(), destroy() }`, like `enhanceMermaid()`.
 
 ## Markup you already have
 
