@@ -4,31 +4,39 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>mermaid-lightbox demo</title>
+    <meta
+      name="description"
+      content="Try mermaid-lightbox: an Enlarge button and an accessible dialog for Mermaid diagrams, with no duplicate IDs. Click any diagram on this page."
+    />
+    <link rel="canonical" href="https://mermaid-lightbox.jasonworden.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="mermaid-lightbox demo" />
+    <meta
+      property="og:description"
+      content="Try mermaid-lightbox: an Enlarge button and an accessible dialog for Mermaid diagrams, with no duplicate IDs. Click any diagram on this page."
+    />
+    <meta property="og:url" content="https://mermaid-lightbox.jasonworden.com/" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236d28d9'/%3E%3Cpath d='M9 13V9h4M23 13V9h-4M9 19v4h4M23 19v4h-4' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
     <link rel="stylesheet" href="../dist/style.css" />
-    <style>
-      :root {
-        color-scheme: light dark;
-      }
-      body {
-        max-width: 44rem;
-        margin: 2rem auto;
-        padding: 0 1rem;
-        font-family: system-ui, sans-serif;
-        line-height: 1.5;
-      }
-      pre.mermaid {
-        margin: 1.5rem 0;
-        text-align: center;
-      }
-      /* Hide the source until Mermaid has drawn it. */
-      pre.mermaid:not([data-processed]) {
-        visibility: hidden;
-      }
-    </style>
+    <link rel="stylesheet" href="demo.css" />
   </head>
   <body>
-    <h1>mermaid-lightbox</h1>
-    <p>
+    <header class="site-header">
+      <a class="site-name" href="./">mermaid-lightbox</a>
+      <nav aria-label="Main">
+        <a href="./" aria-current="page">Demo</a>
+        <a href="vue.html">Vue</a>
+        <a href="https://github.com/jasonworden/mermaid-lightbox#readme">Docs</a>
+        <a href="https://github.com/jasonworden/mermaid-lightbox">GitHub</a>
+        <a href="https://www.npmjs.com/package/mermaid-lightbox">npm</a>
+        <a href="https://jasonworden.com/blog/introducing-mermaid-lightbox/">Blog post</a>
+      </nav>
+    </header>
+    <h1>Enlarge any Mermaid diagram</h1>
+    <p class="lede">
       Each diagram gets an Enlarge button in its top-right corner. Click the button or the diagram
       to open it in a dialog; press Escape, click outside the panel or use the close button to close
       it.
@@ -72,6 +80,15 @@ pie title Page weight
   "Styles" : 9
   "Fonts" : 6
     </pre>
+
+    <section class="install">
+      <h2>Install</h2>
+      <pre><code>npm install mermaid-lightbox</code></pre>
+      <p>
+        The <a href="https://github.com/jasonworden/mermaid-lightbox#readme">README</a> has the
+        options and styling.
+      </p>
+    </section>
 
     <script type="module">
       import { enhanceMermaid } from '../dist/mermaid-lightbox.js';
