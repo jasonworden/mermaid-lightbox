@@ -6,3 +6,4 @@ playwright-report/
 bench/results.md
 .envrc
 .worktrees/
+docs/superpowers/

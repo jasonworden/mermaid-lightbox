@@ -99,3 +99,27 @@ for (const placement of ['wrap', 'inside'] as const) {
     expect(source.y).toBeGreaterThanOrEqual(svg.y + svg.height);
   });
 }
+
+test('the source scrolls into view when it opens below the fold, and only then', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 800, height: 500 });
+  await enhance(page);
+  const TALL = `flowchart TB\n  ${Array.from({ length: 12 }, (_, i) => `N${i}[Step ${i}]`).join(' --> ')}`;
+  await addDiagrams(page, [FLOWCHART, TALL]);
+  const scrollY = () => page.evaluate(() => window.scrollY);
+
+  // A short diagram's source opens in view: the page stays where it is.
+  await page.getByRole('button', { name: 'Show flowchart source' }).first().click();
+  await expect(page.locator('pre.mermaid-source').first()).toBeInViewport();
+  expect(await scrollY()).toBe(0);
+
+  // A tall diagram's opens below the fold, and the page scrolls to show it.
+  const toggle = page.getByRole('button', { name: 'Show flowchart source' }).last();
+  await toggle.scrollIntoViewIfNeeded();
+  const before = await scrollY();
+  const source = page.locator('pre.mermaid-source').last();
+  await toggle.click();
+  await expect(source).toBeInViewport({ ratio: 0.99 });
+  expect(await scrollY()).toBeGreaterThan(before);
+});
