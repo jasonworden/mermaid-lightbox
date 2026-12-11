@@ -1,0 +1,53 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Let a new release age a week before proposing it, so a bad or compromised one is usually
+    # pulled first.
+    cooldown:
+      default-days: 7
+    groups:
+      mermaid:
+        patterns:
+          - mermaid
+          - mermaid-11
+          - mermaid-12
+          - '@mermaid-lint/*'
+      # Dependabot doesn't update the Playwright container image in ci.yml. When this group bumps
+      # @playwright/test, bump the image tag in the same PR; test/ci.test.ts fails until they match.
+      playwright:
+        patterns:
+          - '@playwright/*'
+      lint:
+        patterns:
+          - 'eslint*'
+          - '@eslint/*'
+          - typescript-eslint
+          - globals
+          - 'prettier*'
+          - knip
+      test:
+        patterns:
+          - vitest
+          - happy-dom
+      build:
+        patterns:
+          - vite
+          - typescript
+          - '@types/*'
+
+  - package-ecosystem: github-actions
+    # The workflows and the composite setup action.
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns:
+          - '*'

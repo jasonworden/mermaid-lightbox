@@ -8,27 +8,94 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels its older runs. Runs on main always finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Actions are pinned to commit SHAs; Dependabot updates them and their version comments. typos,
+# zizmor and actionlint are not on npm, so Dependabot doesn't see them: bump their versions below
+# by hand. Locally, `brew bundle` installs them (see Brewfile).
+
 jobs:
   checks:
     name: checks (format, lint, types, unit tests, build, size)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: pnpm/action-setup@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          run_install: false
+          persist-credentials: false
 
-      - uses: actions/setup-node@v6
+      - id: setup
+        uses: ./.github/actions/setup
+
+      - name: Install typos and zizmor
+        id: tools
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
-          node-version: 26
-          cache: pnpm
+          tool: typos@1.53.0,zizmor@1.33.1
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Install actionlint
+        id: actionlint
+        env:
+          ACTIONLINT_VERSION: 1.7.12
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          curl -sSfL -o actionlint.tar.gz \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  actionlint.tar.gz" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/actionlint"
+          tar -xzf actionlint.tar.gz -C "$RUNNER_TEMP/actionlint" actionlint
+          rm actionlint.tar.gz
+          echo "$RUNNER_TEMP/actionlint" >> "$GITHUB_PATH"
 
-      - name: Format, lint, types, unit tests, build and size budget
-        run: pnpm verify
+      # One step per check, each run even if an earlier check failed, so a single run reports every
+      # failure and the failed step's name says which check it was. Nothing runs after a failed
+      # setup, so an install failure shows as itself rather than as every check failing. Locally,
+      # `pnpm verify` runs the same checks.
+      - name: Format (Prettier)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm format:check
+
+      - name: Code (ESLint)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm lint
+
+      - name: Mermaid diagrams (mermaid-lint)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm lint:mermaid
+
+      - name: Spelling (typos)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' && steps.tools.outcome == 'success' }}
+        run: pnpm lint:spelling
+
+      - name: Unused files, dependencies and exports (knip)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm lint:unused
+
+      - name: Workflows (actionlint, zizmor)
+        if: >-
+          ${{ !cancelled() && steps.setup.outcome == 'success' && steps.tools.outcome == 'success'
+          && steps.actionlint.outcome == 'success' }}
+        run: pnpm lint:workflows
+
+      - name: Types (tsc)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm typecheck
+
+      - name: Unit tests (Vitest)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm test
+
+      - name: Build
+        id: build
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm build
+
+      - name: Size budgets
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm test:size
 
   # One job per browser and Mermaid major, so they run side by side. Keep
   # `mermaid` in step with MERMAID_MAJORS in e2e/helpers.ts; test/ci.test.ts
@@ -36,9 +103,11 @@ jobs:
   browsers:
     name: browsers (${{ matrix.browser }}, mermaid ${{ matrix.mermaid }})
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     # Playwright's image has the browsers and their system libraries, so nothing
     # is installed per run. Keep its tag at the @playwright/test version in
-    # pnpm-lock.yaml; test/ci.test.ts checks it.
+    # pnpm-lock.yaml; test/ci.test.ts checks it. Dependabot can't see this tag,
+    # so bump it by hand in the PR that bumps @playwright/test.
     container:
       image: mcr.microsoft.com/playwright:v1.65.2-noble
       options: --user 1001
@@ -48,61 +117,69 @@ jobs:
         browser: [chromium, firefox, webkit]
         mermaid: [11, 12]
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: pnpm/action-setup@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          run_install: false
+          persist-credentials: false
 
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 26
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       - name: Build the library
         run: pnpm build
 
       - name: Browser tests
-        run: pnpm test:e2e --project='${{ matrix.browser }}-mermaid-${{ matrix.mermaid }}'
+        env:
+          PROJECT: ${{ matrix.browser }}-mermaid-${{ matrix.mermaid }}
+        run: pnpm test:e2e --project="$PROJECT"
 
       - name: Upload browser test traces
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-results-${{ matrix.browser }}-mermaid-${{ matrix.mermaid }}
           path: test-results/
           if-no-files-found: ignore
 
-  # Not a gate: the numbers go in the job summary for comparison. A job of its
-  # own, so it doesn't make a browser job the slowest.
+  # Not a gate, so not in `ci` below: the numbers go in the job summary for
+  # comparison. A job of its own, so it doesn't make a browser job the slowest.
   benchmarks:
+    name: benchmarks
     runs-on: ubuntu-latest
-    # Playwright's image has the browsers and their system libraries, so nothing
-    # is installed per run. Keep its tag at the @playwright/test version in
-    # pnpm-lock.yaml; test/ci.test.ts checks it.
+    timeout-minutes: 20
+    # Same image and tag as the browser jobs; test/ci.test.ts checks both.
     container:
       image: mcr.microsoft.com/playwright:v1.65.2-noble
       options: --user 1001
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: pnpm/action-setup@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          run_install: false
+          persist-credentials: false
 
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 26
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       - name: Build the library
         run: pnpm build
 
       - name: Benchmarks
         run: pnpm bench
+
+  # Single status check to require: fails unless every gate job above succeeded
+  # (a skipped or cancelled job also fails it).
+  ci:
+    name: ci
+    # Keep always(): without it a failed need skips this job, and a skipped job reports no result.
+    if: always()
+    needs: [checks, browsers]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require all jobs to succeed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for result in $RESULTS; do
+            if [ "$result" != "success" ]; then
+              echo "::error::A required job did not succeed ($result)"
+              exit 1
+            fi
+          done

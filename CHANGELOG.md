@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- No change to the library. CI pins its actions to commit SHAs, runs each check as its own step and adds spelling (typos), unused code (knip), workflow (actionlint, zizmor), CodeQL and pull request title checks; Dependabot keeps the actions and dev dependencies current. `pnpm verify` runs the new checks; publishing runs `pnpm verify:node`. The repository now has a Code of Conduct.
+
 ## 0.3.0
 
 - A framework that replaces a diagram's `class` attribute, as Vue and React do when a class binding changes, no longer leaves it without the classes that position its Enlarge button. The library now watches `class` changes on diagrams and their figures as well as added and removed elements.

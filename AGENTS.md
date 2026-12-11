@@ -14,9 +14,15 @@ and 12, Chromium, Firefox and WebKit) in `e2e/`, and benchmarks in `bench/`.
 ## Checks
 
 - `pnpm verify` runs format, lint, Mermaid lint (`pnpm lint:mermaid`: the
-  diagrams in the Markdown files, checked by `@mermaid-lint/cli`), types, unit
-  tests, the build and the size budgets in `scripts/check-size.mjs`. CI runs it
-  on every PR.
+  diagrams in the Markdown files, checked by `@mermaid-lint/cli`), spelling
+  (`pnpm lint:spelling`, typos), unused code and dependencies
+  (`pnpm lint:unused`, knip), workflow lint (`pnpm lint:workflows`, actionlint
+  and zizmor), types, unit tests, the build and the size budgets in
+  `scripts/check-size.mjs`. typos, actionlint and zizmor come from Homebrew
+  (`brew bundle`). `pnpm verify:node` is the same without those three;
+  publishing runs it. CI's `checks` job runs each check as its own step on
+  every PR; [CONTRIBUTING.md](CONTRIBUTING.md#what-ci-checks) lists them and
+  how to ignore a false positive.
 - `pnpm test:e2e` runs the browser tests. Run it for any change that affects
   behaviour in the browser.
 - `pnpm bench` measures copying, scanning, opening and size. For a performance
@@ -25,7 +31,13 @@ and 12, Chromium, Firefox and WebKit) in `e2e/`, and benchmarks in `bench/`.
 ## Conventions
 
 - **Commits:** Conventional Commits (`feat:`, `fix:`, `perf:`, `docs:`,
-  `chore:`…). PRs are squash-merged.
+  `chore:`…). PRs are squash-merged, so the PR title is the commit; the
+  `pr-title` workflow checks it.
+- **CI:** actions are pinned to commit SHAs with a version comment; Dependabot
+  updates them. Jobs get Node from `.nvmrc` and install through
+  `.github/actions/setup` (`release.yml` sets up inline). Checkouts set
+  `persist-credentials: false`, except `release.yml`'s, which pushes the tag.
+  Keep the Playwright image tag in `ci.yml` at the `@playwright/test` version.
 - **Versioning: a PR that changes what ships bumps the version itself.** That's
   `src/`, `src/style.css`, and the `exports`, `files` or dependency ranges in
   `package.json`. In the same PR:
