@@ -5,6 +5,8 @@ import { MAX_SCALE, MIN_SCALE } from './scale';
 export interface EnhanceText extends LightboxText {
   /** Accessible name of a diagram's Enlarge button, given the diagram's label. */
   enlarge: (label: string) => string;
+  /** Accessible name of a diagram's source button, given the diagram's label. */
+  source: (label: string) => string;
 }
 
 export interface EnhanceOptions {
@@ -53,6 +55,17 @@ export interface EnhanceOptions {
    * @default 2
    */
   maxScale?: number;
+  /**
+   * Give each diagram a button that shows its Mermaid source under it. A
+   * `data-mermaid-source="off"` or `"on"` attribute on a diagram or any
+   * ancestor overrides this for the diagrams inside it. The source is the text
+   * the element held before Mermaid drew it, or the diagram's
+   * `data-mermaid-source-text` attribute; a diagram with neither gets no
+   * button. A `.mermaid-source` element already in the diagram's figure, or
+   * right after it, is shown instead of the text.
+   * @default true
+   */
+  source?: boolean;
   /** Extra diagram labels, keyed by the SVG's exact `aria-roledescription`. */
   labels?: Record<string, string>;
   /** Replacement text for accessible names, for example to translate them. */
@@ -75,6 +88,12 @@ const FIGURE_CLASS = 'mermaid-figure';
 const HOST_CLASS = 'mermaid-lightbox-host';
 const CLICKABLE_CLASS = 'mermaid-lightbox-clickable';
 const BUTTON_CLASS = 'mermaid-enlarge';
+const TOGGLE_CLASS = 'mermaid-source-toggle';
+const SOURCE_CLASS = 'mermaid-source';
+/** Turns the source button on or off for a diagram or everything inside an element. */
+const SOURCE_ATTR = 'data-mermaid-source';
+/** A diagram's source, for a page where Mermaid drew before this library could read it. */
+const SOURCE_TEXT_ATTR = 'data-mermaid-source-text';
 /** Set on a figure once its diagram is drawn; the stylesheet hides the button without it. */
 const READY = 'data-mermaid-lightbox-ready';
 /** Marks the elements this library created, so `destroy()` removes only those. */
@@ -86,10 +105,24 @@ const DEFAULT_TEXT: EnhanceText = {
   enlarge: (label) => `Enlarge ${label}`,
   enlarged: (label) => `Enlarged ${label}`,
   close: 'Close enlarged diagram',
+  source: (label) => `Show ${label} source`,
 };
+
+/** Source text as Mermaid reads it: no blank lines around it, no shared indentation. */
+function dedent(text: string) {
+  const lines = text.replace(/^\s*\n|\s+$/g, '').split('\n');
+  const indent = Math.min(...lines.filter((line) => line.trim()).map((line) => line.search(/\S/)));
+  return lines.map((line) => line.slice(indent)).join('\n');
+}
 
 const setAttribute = (el: Element, name: string, value: string) => {
   if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+};
+
+/** Name an icon button: for assistive technology, and as a tooltip for everyone else. */
+const setName = (button: Element, name: string) => {
+  setAttribute(button, 'aria-label', name);
+  setAttribute(button, 'title', name);
 };
 
 /**
@@ -109,6 +142,7 @@ export function enhanceMermaid(options: EnhanceOptions = {}): LightboxHandle {
     observe = true,
     minScale = MIN_SCALE,
     maxScale = MAX_SCALE,
+    source = true,
     labels = {},
   } = options;
   const text = { ...DEFAULT_TEXT, ...options.text };
@@ -139,10 +173,48 @@ export function enhanceMermaid(options: EnhanceOptions = {}): LightboxHandle {
     return parent?.classList.contains(FIGURE_CLASS) ? parent : null;
   };
 
-  const buttonOf = (figure: Element) =>
+  const buttonOf = (figure: Element, className = BUTTON_CLASS) =>
     [...figure.children].find((child): child is HTMLElement =>
-      child.classList.contains(BUTTON_CLASS),
+      child.classList.contains(className),
     ) ?? null;
+
+  /**
+   * Each diagram's source. Mermaid replaces the text with the drawing and
+   * keeps no copy, so it is read whenever a diagram holds no drawing.
+   */
+  const sources = new WeakMap<Element, string>();
+  const capture = (diagram: Element) => {
+    if (diagram.querySelector('svg')) return;
+    const code = dedent(diagram.textContent ?? '');
+    if (code) sources.set(diagram, code);
+  };
+  /** Each diagram's source panel. It outlives a redraw, so it stays open through one. */
+  const panels = new WeakMap<Element, HTMLElement>();
+
+  /** Whether a diagram is to have a source button: the nearest attribute, or the option. */
+  const sourceWanted = (diagram: Element) => {
+    const scope = diagram.closest(`[${SOURCE_ATTR}]`);
+    return scope ? !/^(off|false)$/.test(scope.getAttribute(SOURCE_ATTR)!) : source;
+  };
+
+  /** A diagram's source as text, if the page names it or the library read it. */
+  const sourceOf = (diagram: Element) => {
+    const given = diagram.getAttribute(SOURCE_TEXT_ATTR);
+    return given === null ? sources.get(diagram) : dedent(given);
+  };
+
+  /**
+   * A source block that came with the page: a `.mermaid-source` in the figure
+   * or right after it. A site can build one with its own highlighting, which
+   * the library can't do from text.
+   */
+  const givenPanel = (figure: Element) => {
+    const next = figure.nextElementSibling;
+    return (
+      buttonOf(figure, SOURCE_CLASS) ??
+      (next?.matches(`.${SOURCE_CLASS}:not([${CREATED}])`) ? (next as HTMLElement) : null)
+    );
+  };
 
   const createFigure = (diagram: Element): Element => {
     if (placement === 'inside') {
@@ -157,20 +229,63 @@ export function enhanceMermaid(options: EnhanceOptions = {}): LightboxHandle {
     return figure;
   };
 
-  const createButton = (figure: Element): HTMLElement => {
+  const createButton = (figure: Element, className = BUTTON_CLASS): HTMLElement => {
     const button = doc.createElement('button');
     button.type = 'button';
-    button.className = BUTTON_CLASS;
-    button.setAttribute('aria-haspopup', 'dialog');
+    button.className = className;
+    if (className === BUTTON_CLASS) button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute(CREATED, '');
     figure.append(button);
     return button;
   };
 
+  /**
+   * Add, update or remove a diagram's source button and the panel it shows.
+   * The panel goes after the figure, so the buttons come before it in reading
+   * order and Mermaid redrawing the diagram leaves it alone.
+   */
+  const syncSource = (diagram: Element, figure: Element, label: string) => {
+    const given = givenPanel(figure);
+    const code = given ? '' : sourceOf(diagram);
+    let toggle = buttonOf(figure, TOGGLE_CLASS);
+    let panel = panels.get(diagram);
+    // The page's own block replaces one made here, and is never taken away.
+    if (given && panel !== given) {
+      panel?.remove();
+      panel = given;
+      panels.set(diagram, panel);
+    }
+    if (!sourceWanted(diagram) || !(given || code)) {
+      toggle?.remove();
+      if (!given) panel?.remove();
+      else if (!given.hidden) given.hidden = true;
+      return;
+    }
+    if (!given) {
+      if (!panel) {
+        panel = doc.createElement('pre');
+        panel.className = SOURCE_CLASS;
+        panel.hidden = true;
+        panel.setAttribute(CREATED, '');
+        panel.append(doc.createElement('code'));
+        panels.set(diagram, panel);
+      }
+      if (figure.nextSibling !== panel) figure.after(panel);
+      const holder = panel.firstChild!;
+      if (holder.textContent !== code) holder.textContent = code!;
+    }
+    toggle ??= createButton(figure, TOGGLE_CLASS);
+    setName(toggle, text.source(label));
+    setAttribute(toggle, 'aria-expanded', String(!panel!.hidden));
+  };
+
   const scan = () => {
     cancelPending();
+    const live = new Set<Element | undefined>();
     for (const diagram of root.querySelectorAll(selector)) {
-      if (lightbox.element.contains(diagram)) continue;
+      if (lightbox.element.contains(diagram) || diagram.classList.contains(SOURCE_CLASS)) continue;
+      capture(diagram);
+      live.add(panels.get(diagram));
       const svg = renderedSvg(diagram);
       let figure = figureOf(diagram);
       if (!svg) {
@@ -183,11 +298,17 @@ export function enhanceMermaid(options: EnhanceOptions = {}): LightboxHandle {
       const label =
         (!button.hasAttribute(CREATED) && button.dataset.label) || diagramLabel(svg, labels);
       setAttribute(button, 'data-label', label);
-      setAttribute(button, 'aria-label', text.enlarge(label));
+      setName(button, text.enlarge(label));
       setAttribute(figure, READY, '');
       if (figure.classList.contains(CLICKABLE_CLASS) !== openOnDiagramClick) {
         figure.classList.toggle(CLICKABLE_CLASS, openOnDiagramClick);
       }
+      syncSource(diagram, figure, label);
+      live.add(panels.get(diagram));
+    }
+    // A source panel whose diagram has gone.
+    for (const panel of root.querySelectorAll(`.${SOURCE_CLASS}[${CREATED}]`)) {
+      if (!live.has(panel)) panel.remove();
     }
     // A wrapper whose diagram a framework has since replaced.
     for (const figure of root.querySelectorAll(`.${FIGURE_CLASS}[${CREATED}]`)) {
@@ -213,7 +334,7 @@ export function enhanceMermaid(options: EnhanceOptions = {}): LightboxHandle {
   const onClick = (event: Event) => {
     const target = event.target as Element | null;
     if (!target?.closest) return;
-    const button = target.closest(`.${BUTTON_CLASS}`);
+    const button = target.closest(`.${BUTTON_CLASS}, .${TOGGLE_CLASS}`);
     let diagram: Element | null = null;
     if (button) {
       const figure = button.parentElement;
@@ -222,7 +343,11 @@ export function enhanceMermaid(options: EnhanceOptions = {}): LightboxHandle {
       diagram = target.closest(selector);
     }
     if (!diagram || !root.contains(diagram) || lightbox.element.contains(diagram)) return;
-    open(diagram);
+    if (!button?.classList.contains(TOGGLE_CLASS)) return open(diagram);
+    const panel = panels.get(diagram);
+    if (!panel) return;
+    panel.hidden = !panel.hidden;
+    button.setAttribute('aria-expanded', String(!panel.hidden));
   };
   doc.addEventListener('click', onClick);
 
@@ -240,9 +365,9 @@ export function enhanceMermaid(options: EnhanceOptions = {}): LightboxHandle {
     // A change inside a diagram or its figure: Mermaid drawing it, or a
     // framework replacing it or taking out its button.
     if (target.closest?.(diagramOrFigure)) return true;
-    // Anywhere else, only a diagram arriving matters: one that leaves takes
-    // its figure with it, or leaves the figure to the check above.
-    return [...record.addedNodes].some(
+    // Anywhere else, only a diagram arriving or leaving matters: one that
+    // leaves may have a source panel beside it to take away.
+    return [...record.addedNodes, ...record.removedNodes].some(
       (node) =>
         node.nodeType === Node.ELEMENT_NODE &&
         ((node as Element).matches(diagramOrFigure) ||
@@ -264,6 +389,24 @@ export function enhanceMermaid(options: EnhanceOptions = {}): LightboxHandle {
   };
   const observer = observe
     ? new MutationObserver((records) => {
+        // Read a new diagram's source now: Mermaid may have drawn over it by
+        // the time the scan runs. Mermaid empties the element as soon as it's
+        // asked to draw, so a diagram added and drawn at once only shows its
+        // source as the text that was taken out of it.
+        for (const { target, addedNodes, removedNodes } of records) {
+          const diagram = (target as Element).closest?.(selector);
+          const removed = [...removedNodes];
+          if (diagram === target && removed.every((node) => node.nodeType === Node.TEXT_NODE)) {
+            const code = dedent(removed.map((node) => node.nodeValue).join(''));
+            if (code) sources.set(diagram, code);
+          }
+          if (diagram) capture(diagram);
+          for (const node of addedNodes) {
+            if (node.nodeType !== Node.ELEMENT_NODE) continue;
+            if ((node as Element).matches(selector)) capture(node as Element);
+            (node as Element).querySelectorAll(selector).forEach(capture);
+          }
+        }
         if (pending === null && records.some(needsScan)) {
           pending = {
             frame: view.requestAnimationFrame(() => scan()),
@@ -291,9 +434,9 @@ export function enhanceMermaid(options: EnhanceOptions = {}): LightboxHandle {
       cancelPending();
       doc.removeEventListener('click', onClick);
       lightbox.destroy();
-      for (const button of root.querySelectorAll(`.${BUTTON_CLASS}[${CREATED}]`)) button.remove();
-      for (const figure of root.querySelectorAll(`.${FIGURE_CLASS}[${CREATED}]`)) {
-        figure.replaceWith(...figure.childNodes);
+      for (const el of root.querySelectorAll(`[${CREATED}]`)) {
+        if (el.classList.contains(FIGURE_CLASS)) el.replaceWith(...el.childNodes);
+        else el.remove();
       }
       for (const figure of root.querySelectorAll(`[${READY}]`)) {
         figure.removeAttribute(READY);

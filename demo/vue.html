@@ -125,6 +125,10 @@
         template: '<pre ref="el" class="mermaid" :class="{ framed }"></pre>',
       };
 
+      // Before Vue mounts, so the library reads each diagram's source before
+      // Mermaid draws over it.
+      enhanceMermaid({ selector: 'pre.mermaid', placement: 'inside' });
+
       createApp({
         components: { MermaidDiagram },
         setup() {
@@ -144,8 +148,6 @@
           };
         },
       }).mount('#app');
-
-      enhanceMermaid({ selector: 'pre.mermaid', placement: 'inside' });
     </script>
   </body>
 </html>

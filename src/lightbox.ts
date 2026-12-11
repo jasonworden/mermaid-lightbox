@@ -50,6 +50,7 @@ export function createLightbox(doc: Document, config: LightboxConfig): Lightbox 
   closeButton.type = 'button';
   closeButton.className = 'mermaid-lightbox-close';
   closeButton.setAttribute('aria-label', config.text.close);
+  closeButton.title = config.text.close;
   const inner = doc.createElement('div');
   inner.className = 'mermaid-lightbox-inner';
   panel.append(closeButton, inner);
