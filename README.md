@@ -161,11 +161,11 @@ Needs Node 26 and pnpm.
 | `pnpm bench`        | Timings in Chromium, written to `bench/results.md`                                                                 |
 | `pnpm demo`         | Serves the demo pages locally ([hosted copy](https://jasonworden.com/mermaid-lightbox-demo/))                      |
 | `pnpm lint:mermaid` | Checks the Mermaid diagrams in the Markdown files with [mermaid-lint](https://github.com/jasonworden/mermaid-lint) |
-| `pnpm verify`       | Formatting, lint, Mermaid lint, types, unit tests, build and size budget                                           |
+| `pnpm verify`       | Formatting, lint, Mermaid lint, spelling, unused code, workflow lint, types, unit tests, build and size budget     |
 
 The browser tests and benchmarks need Playwright's browsers once: `pnpm exec playwright install`. Each browser test project is named for its browser and Mermaid major, so `pnpm test:e2e --project=firefox-mermaid-11` runs one pair and `--project='*-mermaid-12'` one Mermaid version.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. [AGENTS.md](AGENTS.md) has the project's conventions, including when a pull request bumps the version, and [RELEASING.md](RELEASING.md) how a release is published. Report security problems privately, as [SECURITY.md](SECURITY.md) describes.
+`pnpm verify` also needs typos, actionlint and zizmor, which `brew bundle` installs. See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. [AGENTS.md](AGENTS.md) has the project's conventions, including when a pull request bumps the version, and [RELEASING.md](RELEASING.md) how a release is published. Report security problems privately, as [SECURITY.md](SECURITY.md) describes.
 
 ## Licence
 

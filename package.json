@@ -51,9 +51,13 @@
     "format:check": "prettier --check .",
     "lint": "eslint .",
     "lint:mermaid": "mermaid-lint --strict",
+    "lint:spelling": "typos",
+    "lint:unused": "knip",
+    "lint:workflows": "actionlint && zizmor --offline .github",
     "typecheck": "tsc --noEmit",
-    "prepublishOnly": "pnpm verify",
-    "verify": "pnpm format:check && pnpm lint && pnpm lint:mermaid && pnpm typecheck && pnpm test && pnpm build && pnpm test:size"
+    "prepublishOnly": "pnpm verify:node",
+    "verify": "pnpm lint:spelling && pnpm lint:workflows && pnpm verify:node",
+    "verify:node": "pnpm format:check && pnpm lint && pnpm lint:mermaid && pnpm lint:unused && pnpm typecheck && pnpm test && pnpm build && pnpm test:size"
   },
   "peerDependencies": {
     "mermaid": "^11.0.0 || ^12.0.0"
@@ -72,6 +76,7 @@
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.13.0",
     "happy-dom": "^21.0.4",
+    "knip": "^6.55.0",
     "mermaid-11": "npm:mermaid@^11.17.2",
     "mermaid-12": "npm:mermaid@^12.4.1",
     "prettier": "^3.9.10",

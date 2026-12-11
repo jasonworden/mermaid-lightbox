@@ -1,4 +1,4 @@
-export const SVG_NS = 'http://www.w3.org/2000/svg';
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /**
  * A small SVG shaped like Mermaid 11's output: ID-scoped styles, a marker whose

@@ -66,7 +66,7 @@ export const dialog = (page: Page) => page.locator('dialog.mermaid-lightbox');
  * an ID inside some diagrams itself, which the copy can't fix, so this looks
  * only for clashes the copy would add.)
  */
-export function clashingIds(page: Page): Promise<string[]> {
+function clashingIds(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const copy = document.querySelector('.mermaid-lightbox-inner svg')!;
     const inCopy = new Set([copy, ...copy.querySelectorAll('[id]')].map((el) => el.id));
@@ -77,7 +77,7 @@ export function clashingIds(page: Page): Promise<string[]> {
 }
 
 /** `url(#…)`, `href="#…"` and ARIA references in the enlarged copy that point at nothing in it. */
-export function brokenReferences(page: Page): Promise<string[]> {
+function brokenReferences(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const copy = document.querySelector('.mermaid-lightbox-inner svg')!;
     const broken: string[] = [];

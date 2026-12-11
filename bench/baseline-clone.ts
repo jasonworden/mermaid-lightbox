@@ -1,42 +1,13 @@
 /**
- * The site's lightbox helper as it was before the site moved to this library,
- * kept as the baseline that `pnpm bench` compares `cloneForLightbox()` against.
+ * The copying part of the site's lightbox helper as it was before the site
+ * moved to this library, kept as the baseline that `pnpm bench` compares
+ * `cloneForLightbox()` against. (Its scale helpers, which the benchmarks never
+ * used, are left out.)
  * Not part of the library; don't import it from `src/`.
  */
 
-/**
- * Smallest scale the lightbox shows a diagram at. Mermaid draws labels at 16px,
- * so this keeps them at 12px or more; a diagram that would need to be smaller
- * to fit (a wide flowchart on a phone) scrolls instead.
- */
-export const MIN_SCALE = 0.75;
-
-/** Largest scale, so a small diagram fills the space without looking blown up. */
-export const MAX_SCALE = 2;
-
 /** Suffix added to every ID in the lightbox copy so it never clashes with the original. */
 const ID_SUFFIX = '-lightbox';
-
-interface Size {
-  width: number;
-  height: number;
-}
-
-/**
- * Scale that fits a diagram of `natural` size into `available` space, clamped
- * to [MIN_SCALE, MAX_SCALE].
- */
-export function lightboxScale(natural: Size, available: Size): number {
-  const fit = Math.min(available.width / natural.width, available.height / natural.height);
-  if (!Number.isFinite(fit) || fit <= 0) return MIN_SCALE;
-  return Math.min(MAX_SCALE, Math.max(MIN_SCALE, fit));
-}
-
-/** A diagram's natural size, from its viewBox. */
-export function naturalSize(svg: SVGSVGElement): Size | null {
-  const [, , width, height] = (svg.getAttribute('viewBox') ?? '').split(/[\s,]+/).map(Number);
-  return width && height ? { width, height } : null;
-}
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

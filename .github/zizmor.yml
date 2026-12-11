@@ -1,0 +1,7 @@
+# zizmor config: https://docs.zizmor.sh/configuration/
+rules:
+  # It asks for the `$/.github/actions/setup` self-repository syntax, which actionlint does not
+  # accept yet. `./.github/actions/setup` works the same here: checkout runs first in every job.
+  self-repository:
+    ignore:
+      - ci.yml

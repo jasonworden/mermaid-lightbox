@@ -12,13 +12,13 @@ A PR that changes what ships carries its own version bump, so merging it is the 
 
 To release changes that are already on `main` under "Unreleased", open a PR with only those three steps.
 
-The workflow runs when `package.json` changes on `main`. If that version is not on npm yet, it runs `pnpm verify`, publishes, then creates the `vX.Y.Z` tag and a GitHub Release with generated notes.
+The workflow runs when `package.json` changes on `main`. If that version is not on npm yet, it runs `pnpm verify:node` (every check in `pnpm verify` except typos, actionlint and zizmor, which aren't installed there), publishes, then creates the `vX.Y.Z` tag and a GitHub Release with generated notes.
 
 ```mermaid
 flowchart TD
   merge["PR with a version bump merges to main"] --> run["release.yml runs"]
   run --> onNpm{"Is this version on npm?"}
-  onNpm -->|No| verify["pnpm verify"]
+  onNpm -->|No| verify["pnpm verify:node"]
   verify --> publish["Publish with trusted publishing (OIDC) and provenance"]
   publish --> tag["Create the vX.Y.Z tag and GitHub Release"]
   onNpm -->|Yes| tag
@@ -71,6 +71,6 @@ npm login
 pnpm install --frozen-lockfile && pnpm publish --access public
 ```
 
-`pnpm publish` runs `pnpm verify` first (the `prepublishOnly` script) and asks for 2FA. Use `pnpm publish`, not `npm publish`: only pnpm applies `publishConfig.exports`, which points the package at `dist/`.
+`pnpm publish` runs `pnpm verify:node` first (the `prepublishOnly` script) and asks for 2FA. Use `pnpm publish`, not `npm publish`: only pnpm applies `publishConfig.exports`, which points the package at `dist/`.
 
 Then add the trusted publisher (step 1 above) and run `release.yml` from the Actions tab. It finds the version on npm and only creates the tag and GitHub Release. Every later release goes through the workflow.
