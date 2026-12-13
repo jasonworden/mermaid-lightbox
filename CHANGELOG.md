@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.7.1
+
+- The source button's icon is now `</>`, with a slash between the angle brackets, as 0.4.0 described it, so it reads as code rather than as a pair of arrows.
+
 ## 0.7.0
 
 - `enhanceImages()` gives images the same Enlarge button and dialog as diagrams. It does nothing unless a page calls it. `selector` chooses the images, and a `data-mermaid-lightbox="off"` or `"on"` attribute on an image or any element around it leaves images out or puts them back. An image is shown no larger than its natural size, from the widest candidate in its `srcset`; images inside links, inside Mermaid diagrams and in either dialog are skipped, so it runs beside `enhanceMermaid()` without enlarging a diagram twice. The demo page has an image.
