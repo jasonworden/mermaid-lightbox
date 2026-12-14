@@ -31,9 +31,10 @@
 .mermaid-lightbox-clickable svg a {
   cursor: pointer;
 }
-/* An image and its Enlarge button, from enhanceImages(). The wrapper is as wide
-   as the image, so the button sits over the image's top-right corner. */
-.mermaid-lightbox-image {
+/* An element and its Enlarge button, from enhanceLightbox() or enhanceImages().
+   The wrapper is as wide as the element, so the button sits over its top-right
+   corner. */
+.mermaid-lightbox-item {
   position: relative;
   display: block;
   width: fit-content;
@@ -42,12 +43,11 @@
 .mermaid-lightbox-image > img {
   display: block;
 }
-.mermaid-lightbox-image > .mermaid-enlarge {
+.mermaid-lightbox-item > .mermaid-enlarge {
   top: 0.5rem;
   right: 0.5rem;
 }
-.mermaid-lightbox-clickable > img,
-.mermaid-lightbox-clickable > picture {
+.mermaid-lightbox-item.mermaid-lightbox-clickable > :first-child {
   cursor: zoom-in;
 }
 .mermaid-enlarge,
@@ -240,8 +240,7 @@ html:has(.mermaid-lightbox[open]) {
   overflow: auto;
   overscroll-behavior: contain;
 }
-.mermaid-lightbox-inner > svg,
-.mermaid-lightbox-inner > img {
+.mermaid-lightbox-inner > * {
   /* Auto margins centre a diagram smaller than the panel without clipping the
      left edge of one that overflows and scrolls. */
   flex: none;
