@@ -232,6 +232,20 @@ pre.mermaid.framed {
   }
 }
 
+.demo-scroll {
+  overflow-x: auto;
+}
+.demo-table {
+  border-collapse: collapse;
+  white-space: nowrap;
+  background: Canvas;
+}
+.demo-table th,
+.demo-table td {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid color-mix(in oklab, currentColor 20%, transparent);
+  text-align: left;
+}
 .demo-image {
   max-width: 100%;
   height: auto;

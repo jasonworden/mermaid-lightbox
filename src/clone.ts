@@ -15,6 +15,9 @@ const ID_LIST_ATTRIBUTES = [
   'aria-details',
   'aria-controls',
   'aria-owns',
+  'for',
+  'headers',
+  'list',
 ];
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -34,22 +37,38 @@ const cssEscape = (id: string) =>
  * the diagram to its natural size, which would stop the lightbox enlarging it.
  */
 export function cloneForLightbox(svg: SVGSVGElement): SVGSVGElement {
-  const clone = svg.cloneNode(true) as SVGSVGElement;
+  const clone = copyWithUniqueIds(svg, true);
+  clone.style.removeProperty('max-width');
+  clone.removeAttribute('width');
+  return clone;
+}
+
+/**
+ * Deep-copy any element and give every ID in the copy a suffix, rewriting the
+ * references to it (styles, `url(#…)`, `href="#…"`, `for`, `headers`,
+ * `aria-labelledby`) to match.
+ *
+ * With `renameRoot`, the root's own ID is replaced everywhere it occurs as a
+ * string, which is how Mermaid's internal IDs are built from it.
+ */
+export function copyWithUniqueIds<T extends Element>(el: T, renameRoot = false): T {
+  const clone = el.cloneNode(true) as T;
   const elements: Element[] = [clone, ...clone.querySelectorAll('*')];
-  const styles = elements.filter((el) => el.localName === 'style');
+  const styles = elements.filter((node) => node.localName === 'style');
 
   // Mermaid 11 builds its internal IDs from the SVG's ID, so renaming that
   // string everywhere renames those IDs and every reference to them in one
   // pass, including ones no pattern below would recognise.
-  const rootId = svg.id;
-  const renamedRoot = rootId.length >= MIN_ROOT_ID_LENGTH ? `${rootId}${ID_SUFFIX}` : null;
+  const rootId = el.id;
+  const renamedRoot =
+    renameRoot && rootId.length >= MIN_ROOT_ID_LENGTH ? `${rootId}${ID_SUFFIX}` : null;
   if (renamedRoot) {
     const rename = (text: string) =>
       text.includes(rootId) ? text.split(rootId).join(renamedRoot) : text;
-    for (const el of elements) {
-      for (const attr of [...el.attributes]) {
+    for (const node of elements) {
+      for (const attr of [...node.attributes]) {
         const value = rename(attr.value);
-        if (value !== attr.value) el.setAttribute(attr.name, value);
+        if (value !== attr.value) node.setAttribute(attr.name, value);
       }
     }
     for (const style of styles) style.textContent = rename(style.textContent ?? '');
@@ -57,7 +76,9 @@ export function cloneForLightbox(svg: SVGSVGElement): SVGSVGElement {
 
   // Every other ID (all of them in Mermaid versions that don't prefix IDs) is
   // renamed by rewriting `#id` references in one pass over the copy.
-  const others = elements.filter((el) => el.id && !(renamedRoot && el.id.includes(renamedRoot)));
+  const others = elements.filter(
+    (node) => node.id && !(renamedRoot && node.id.includes(renamedRoot)),
+  );
   if (others.length > 0) {
     const renamed = new Map<string, string>();
     for (const { id } of others) {
@@ -71,23 +92,20 @@ export function cloneForLightbox(svg: SVGSVGElement): SVGSVGElement {
     const rewrite = (text: string) =>
       text.includes('#') ? text.replace(reference, (_, id: string) => `#${renamed.get(id)}`) : text;
 
-    for (const el of elements) {
-      for (const attr of [...el.attributes]) {
+    for (const node of elements) {
+      for (const attr of [...node.attributes]) {
         const value = rewrite(attr.value);
-        if (value !== attr.value) el.setAttribute(attr.name, value);
+        if (value !== attr.value) node.setAttribute(attr.name, value);
       }
       for (const name of ID_LIST_ATTRIBUTES) {
-        const list = el.getAttribute(name);
+        const list = node.getAttribute(name);
         if (!list) continue;
         const value = list.replace(/\S+/g, (id) => renamed.get(id) ?? id);
-        if (value !== list) el.setAttribute(name, value);
+        if (value !== list) node.setAttribute(name, value);
       }
     }
     for (const style of styles) style.textContent = rewrite(style.textContent ?? '');
-    for (const el of others) el.id = `${el.id}${ID_SUFFIX}`;
+    for (const node of others) node.id = `${node.id}${ID_SUFFIX}`;
   }
-
-  clone.style.removeProperty('max-width');
-  clone.removeAttribute('width');
   return clone;
 }

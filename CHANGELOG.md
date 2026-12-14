@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.8.0
+
+- `enhanceLightbox({ selector })` gives any element the Enlarge button and dialog, such as a wide table or code block. The dialog shows a copy at the element's own full size, with its IDs renamed, and scrolls when it is bigger than the screen. Hooks change what is shown: `copy(el)` builds the node, `size(el)` gives its size, and `label(el)` names it. Diagrams are skipped, and the `data-mermaid-lightbox` attribute works as it does for images. The demo page has a wide table.
+- `enhanceImages()` is now `enhanceLightbox()` with settings for images; it behaves as before. Each image's wrapper also has the class `mermaid-lightbox-item`, the wrapper class every element gets.
+- When two calls select the same element, only the first gives it a button, so one click never opens two dialogs.
+- `copyWithUniqueIds(el)` is exported: the deep copy with renamed IDs that `cloneForLightbox()` uses, for any element. It also renames IDs that `for`, `headers` and `list` refer to.
+- The size budgets rise to 6000 B for the ES module and 5500 B for the script-tag bundle, gzipped.
+
 ## 0.7.1
 
 - The source button's icon is now `</>`, with a slash between the angle brackets, as 0.4.0 described it, so it reads as code rather than as a pair of arrows.

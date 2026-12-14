@@ -93,6 +93,52 @@ pie title Page weight
       alt="Mountains at sunset, as a flat illustration"
     />
 
+    <h2>Anything else</h2>
+    <p>
+      <code>enhanceLightbox()</code> does the same for any element you select, such as a table too
+      wide for the page. The dialog shows a copy at its own size.
+    </p>
+    <div class="demo-scroll">
+      <table class="demo-table" aria-label="Browser test matrix">
+        <thead>
+          <tr>
+            <th>Browser</th>
+            <th>Mermaid versions</th>
+            <th>Opens and fits</th>
+            <th>Focus returns</th>
+            <th>Source toggle</th>
+            <th>Images and other content</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Chromium</td>
+            <td>11, 12</td>
+            <td>✓</td>
+            <td>✓</td>
+            <td>✓</td>
+            <td>✓</td>
+          </tr>
+          <tr>
+            <td>Firefox</td>
+            <td>11, 12</td>
+            <td>✓</td>
+            <td>✓</td>
+            <td>✓</td>
+            <td>✓</td>
+          </tr>
+          <tr>
+            <td>WebKit</td>
+            <td>11, 12</td>
+            <td>✓</td>
+            <td>✓</td>
+            <td>✓</td>
+            <td>✓</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
     <section class="install">
       <h2>Install</h2>
       <pre><code>npm install mermaid-lightbox</code></pre>
@@ -103,12 +149,13 @@ pie title Page weight
     </section>
 
     <script type="module">
-      import { enhanceImages, enhanceMermaid } from '../dist/mermaid-lightbox.js';
+      import { enhanceImages, enhanceLightbox, enhanceMermaid } from '../dist/mermaid-lightbox.js';
 
       // Before Mermaid loads, so the library reads each diagram's source
       // before Mermaid draws over it.
       enhanceMermaid({ selector: 'pre.mermaid' });
       enhanceImages({ selector: '.demo-image' });
+      enhanceLightbox({ selector: '.demo-table' });
 
       // Mermaid 12 unless the address says `?mermaid=11`.
       const major = new URLSearchParams(location.search).get('mermaid') === '11' ? 11 : 12;

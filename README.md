@@ -6,8 +6,8 @@ An Enlarge button and a modal dialog for [Mermaid](https://mermaid.js.org/) diag
 - **A real dialog.** A native `<dialog>` opened with `showModal()`: focus stays inside, the page behind is inert, Escape closes it and focus returns to the button.
 - **Readable sizes.** The copy is fitted to the dialog between 0.75× and 2× its natural size. A diagram that would need to be smaller scrolls instead, and on phones the dialog is full-screen.
 - **The source, one click away.** A second button shows the Mermaid source under the diagram, for pages that teach as well as show.
-- **Images too, if you want them.** `enhanceImages()` gives photos and screenshots the same button and dialog. It's off unless you call it.
-- **Small.** About 4.7 KB of JavaScript and 2.5 KB of CSS, gzipped, with images; a bundler drops `enhanceImages()` if you don't import it. No dependencies.
+- **Images and anything else, if you want them.** `enhanceImages()` gives photos and screenshots the same button and dialog, and `enhanceLightbox()` does it for any element you select, such as wide tables. Both are off unless you call them.
+- **Small.** About 5.2 KB of JavaScript and 2.5 KB of CSS, gzipped, with everything; a bundler drops `enhanceImages()` and `enhanceLightbox()` if you don’t import them. No dependencies.
 
 **[Try the demo](https://mermaid-lightbox.jasonworden.com/)** or read [the post that introduces it](https://jasonworden.com/blog/introducing-mermaid-lightbox/).
 
@@ -66,7 +66,7 @@ Call `enhanceMermaid()` once, before or after Mermaid runs. It watches the page,
 
 `enhanceMermaid()` returns `{ dialog, refresh(), open(diagram), close(), destroy() }`. `destroy()` removes everything the call added.
 
-The helpers are exported too: `cloneForLightbox(svg)`, `lightboxScale(natural, available, limits?)`, `naturalSize(svg)` and `diagramLabel(svg, custom?)`.
+The helpers are exported too: `cloneForLightbox(svg)`, `copyWithUniqueIds(el)`, `lightboxScale(natural, available, limits?)`, `naturalSize(svg)` and `diagramLabel(svg, custom?)`.
 
 ## How it works
 
@@ -158,6 +158,37 @@ Each image, or the `<picture>` around it, goes in a new `<span class="mermaid-li
 | `text`             | English    | `enlarge(alt)`, `enlarged(alt)` and `close`: the accessible names, for translation.  |
 
 `enhanceImages()` returns `{ dialog, refresh(), open(img), close(), destroy() }`, like `enhanceMermaid()`.
+
+## Anything else
+
+`enhanceLightbox()` gives any element you select the same button and dialog, such as a table or code block too wide for the page:
+
+```js
+import { enhanceLightbox } from "mermaid-lightbox";
+
+enhanceLightbox({ selector: "article table" });
+```
+
+The dialog shows a copy of the element at its own full size, including any part that scrolled on the page, and scrolls if that is bigger than the screen. The copy's IDs get a `-lightbox` suffix, and the references to them (`for`, `headers`, `aria-labelledby`, `url(#…)`, `href="#…"`) follow, so nothing on the page is duplicated. The copy lives in the dialog at the end of `<body>`, so style it through its own classes, or through `.mermaid-lightbox-inner`, rather than through a parent such as `article table`.
+
+Each element goes in a new `<span class="mermaid-lightbox-item">` with its button, and the button is named from the element's `aria-label` or `title` ("Enlarge: Prices"). Clicking the element opens it too, except on a link or a form control inside it. Diagrams, and anything in either dialog, are skipped, and `data-mermaid-lightbox="off"` and `"on"` work as they do for [images](#images).
+
+Hooks change what the dialog shows:
+
+| Option        | Default                    | What it does                                                                                          |
+| ------------- | -------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `selector`    | required                   | Selects the elements to enlarge.                                                                      |
+| `copy(el)`    | a copy with renamed IDs    | Returns the new node the dialog shows, such as an `<img>` of a `<canvas>`. Never return `el`.         |
+| `size(el)`    | the element's full size    | Returns `{ width, height }` at a scale of 1, or `null` to not open yet.                               |
+| `label(el)`   | `aria-label`, then `title` | The name passed to `text`.                                                                            |
+| `minScale`    | `1`                        | Smallest scale the copy is shown at. Below it the copy scrolls. Use `0` for pictures that can shrink. |
+| `maxScale`    | `1`                        | Largest scale the copy is shown at.                                                                   |
+| `openOnClick` | `true`                     | Clicking the element opens the dialog too.                                                            |
+| `text`        | English                    | `enlarge(label)`, `enlarged(label)` and `close`: the accessible names, for translation.               |
+
+`root`, `closeOn` and `observe` work as they do for images. It returns `{ dialog, refresh(), open(el), close(), destroy() }`. `enhanceImages()` is `enhanceLightbox()` with image settings: its `copy` asks for the widest `srcset` candidate and its `size` is the image's natural size. When two calls match the same element, the first one to wrap it keeps it.
+
+`copyWithUniqueIds(el)`, the default `copy`, is exported for a hook that changes the copy afterwards.
 
 ## Markup you already have
 
