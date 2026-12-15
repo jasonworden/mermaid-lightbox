@@ -3,8 +3,8 @@
 Two pages that show the library working. Both are hosted at
 <https://mermaid-lightbox.merfolkjs.com/>.
 
-| Page                     | Hosted                                                                                         | What it shows                                                                                                             |
-| ------------------------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Page                     | Hosted                                                                                     | What it shows                                                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
 | [index.html](index.html) | [mermaid-lightbox.merfolkjs.com](https://mermaid-lightbox.merfolkjs.com/)                  | Four diagrams on a static page, with the default `placement: 'wrap'`                                                      |
 | [vue.html](vue.html)     | [mermaid-lightbox.merfolkjs.com/vue.html](https://mermaid-lightbox.merfolkjs.com/vue.html) | A Vue app that re-renders its diagrams in several ways, with `placement: 'inside'`; each keeps one working Enlarge button |
 

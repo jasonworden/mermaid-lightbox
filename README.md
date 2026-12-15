@@ -288,7 +288,7 @@ Needs Node 26 and pnpm.
 | `pnpm test:size`    | Checks the built files against their size budgets                                                                  |
 | `pnpm test:e2e`     | Browser tests against the built files in Chromium, Firefox and WebKit, each with Mermaid 11 and 12                 |
 | `pnpm bench`        | Timings in Chromium, written to `bench/results.md`                                                                 |
-| `pnpm demo`         | Serves the demo pages locally ([hosted copy](https://mermaid-lightbox.merfolkjs.com/), see [demo/](demo/))       |
+| `pnpm demo`         | Serves the demo pages locally ([hosted copy](https://mermaid-lightbox.merfolkjs.com/), see [demo/](demo/))         |
 | `pnpm lint:mermaid` | Checks the Mermaid diagrams in the Markdown files with [mermaid-lint](https://github.com/jasonworden/mermaid-lint) |
 | `pnpm verify`       | Formatting, lint, Mermaid lint, spelling, unused code, workflow lint, types, unit tests, build and size budget     |
 
