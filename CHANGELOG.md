@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The demo pages moved to <https://mermaid-lightbox.merfolkjs.com/>. The old address redirects there.
+
 ## 0.9.0
 
 - The package is now published as `@merfolk-js/mermaid-lightbox`, and the repository has moved to [merfolk-js/mermaid-lightbox](https://github.com/merfolk-js/mermaid-lightbox). Install the new name and change imports from `mermaid-lightbox` and `mermaid-lightbox/style.css` to `@merfolk-js/mermaid-lightbox` and `@merfolk-js/mermaid-lightbox/style.css`. Nothing else changed: the API, the class names and the `data-mermaid-lightbox` attribute are the same. `mermaid-lightbox` stays on npm at 0.8.0 and is deprecated.
