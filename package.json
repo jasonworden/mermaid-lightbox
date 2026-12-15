@@ -1,15 +1,15 @@
 {
-  "name": "mermaid-lightbox",
-  "version": "0.8.0",
+  "name": "@merfolk-js/mermaid-lightbox",
+  "version": "0.9.0",
   "description": "Framework-agnostic lightbox for Mermaid diagrams: an accessible <dialog> that enlarges a diagram without duplicating IDs.",
   "license": "MIT",
   "author": "Jason Worden",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jasonworden/mermaid-lightbox.git"
+    "url": "git+https://github.com/merfolk-js/mermaid-lightbox.git"
   },
-  "homepage": "https://github.com/jasonworden/mermaid-lightbox#readme",
-  "bugs": "https://github.com/jasonworden/mermaid-lightbox/issues",
+  "homepage": "https://github.com/merfolk-js/mermaid-lightbox#readme",
+  "bugs": "https://github.com/merfolk-js/mermaid-lightbox/issues",
   "keywords": [
     "mermaid",
     "lightbox",
@@ -28,6 +28,7 @@
     "./style.css": "./src/style.css"
   },
   "publishConfig": {
+    "access": "public",
     "exports": {
       ".": {
         "types": "./dist/index.d.ts",

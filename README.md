@@ -11,16 +11,18 @@ An Enlarge button and a modal dialog for [Mermaid](https://mermaid.js.org/) diag
 
 **[Try the demo](https://mermaid-lightbox.jasonworden.com/)** or read [the post that introduces it](https://jasonworden.com/blog/introducing-mermaid-lightbox/).
 
-[![npm](https://img.shields.io/npm/v/mermaid-lightbox)](https://www.npmjs.com/package/mermaid-lightbox)
-[![ci](https://github.com/jasonworden/mermaid-lightbox/actions/workflows/ci.yml/badge.svg)](https://github.com/jasonworden/mermaid-lightbox/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@merfolk-js/mermaid-lightbox)](https://www.npmjs.com/package/@merfolk-js/mermaid-lightbox)
+[![ci](https://github.com/merfolk-js/mermaid-lightbox/actions/workflows/ci.yml/badge.svg)](https://github.com/merfolk-js/mermaid-lightbox/actions/workflows/ci.yml)
 
 > **Status:** 0.x. The API may still change before 1.0.
 
 ## Install
 
 ```bash
-npm install mermaid-lightbox
+npm install @merfolk-js/mermaid-lightbox
 ```
+
+Up to 0.8.0 this package was published as `mermaid-lightbox`, which is now deprecated. To move, install the new name and change your imports; the API is the same.
 
 ## Use
 
@@ -28,8 +30,8 @@ With a bundler:
 
 ```js
 import mermaid from "mermaid";
-import { enhanceMermaid } from "mermaid-lightbox";
-import "mermaid-lightbox/style.css";
+import { enhanceMermaid } from "@merfolk-js/mermaid-lightbox";
+import "@merfolk-js/mermaid-lightbox/style.css";
 
 enhanceMermaid({ selector: "pre.mermaid" });
 await mermaid.run({ querySelector: "pre.mermaid" });
@@ -126,7 +128,7 @@ The library leaves the block's contents and styling alone, and `destroy()` leave
 The same dialog works for images, but only on a page that asks for it:
 
 ```js
-import { enhanceImages } from "mermaid-lightbox";
+import { enhanceImages } from "@merfolk-js/mermaid-lightbox";
 
 enhanceImages({ selector: "article img" });
 ```
@@ -164,7 +166,7 @@ Each image, or the `<picture>` around it, goes in a new `<span class="mermaid-li
 `enhanceLightbox()` gives any element you select the same button and dialog, such as a table or code block too wide for the page:
 
 ```js
-import { enhanceLightbox } from "mermaid-lightbox";
+import { enhanceLightbox } from "@merfolk-js/mermaid-lightbox";
 
 enhanceLightbox({ selector: "article table" });
 ```
