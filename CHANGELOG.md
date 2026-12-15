@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.9.0
+
+- The package is now published as `@merfolk-js/mermaid-lightbox`, and the repository has moved to [merfolk-js/mermaid-lightbox](https://github.com/merfolk-js/mermaid-lightbox). Install the new name and change imports from `mermaid-lightbox` and `mermaid-lightbox/style.css` to `@merfolk-js/mermaid-lightbox` and `@merfolk-js/mermaid-lightbox/style.css`. Nothing else changed: the API, the class names and the `data-mermaid-lightbox` attribute are the same. `mermaid-lightbox` stays on npm at 0.8.0 and is deprecated.
+
 ## 0.8.0
 
 - `enhanceLightbox({ selector })` gives any element the Enlarge button and dialog, such as a wide table or code block. The dialog shows a copy at the element's own full size, with its IDs renamed, and scrolls when it is bigger than the screen. Hooks change what is shown: `copy(el)` builds the node, `size(el)` gives its size, and `label(el)` names it. Diagrams are skipped, and the `data-mermaid-lightbox` attribute works as it does for images. The demo page has a wide table.

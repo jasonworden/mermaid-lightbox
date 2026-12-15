@@ -27,7 +27,7 @@ flowchart TD
 Check the result:
 
 ```bash
-npm view mermaid-lightbox version --registry=https://registry.npmjs.org/
+npm view @merfolk-js/mermaid-lightbox version --registry=https://registry.npmjs.org/
 ```
 
 If the publish succeeded but the tag or GitHub Release failed, rerun `release.yml` from the Actions tab. It sees the version on npm, skips the publish and adds what is missing.
@@ -40,7 +40,7 @@ Three things have to hold, and npm checks none of them until a publish is attemp
 
    | Field                | Value                   |
    | -------------------- | ----------------------- |
-   | Organization or user | `jasonworden`           |
+   | Organization or user | `merfolk-js`            |
    | Repository           | `mermaid-lightbox`      |
    | Workflow filename    | `release.yml`           |
    | Environment name     | _(leave empty)_         |
@@ -49,7 +49,7 @@ Three things have to hold, and npm checks none of them until a publish is attemp
    Every field is case-sensitive, and the filename is the bare name, not a path. With npm 11.15 or newer the same can be done from a terminal (it asks for 2FA):
 
    ```bash
-   npm trust github mermaid-lightbox --file release.yml --repo jasonworden/mermaid-lightbox --allow-publish
+   npm trust github @merfolk-js/mermaid-lightbox --file release.yml --repo merfolk-js/mermaid-lightbox --allow-publish
    ```
 
 2. **`package.json` has a `repository.url` naming this repository.** npm compares it with the repository in the OIDC token.
