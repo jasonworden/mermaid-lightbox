@@ -7,3 +7,24 @@ bench/results.md
 .envrc
 .worktrees/
 docs/superpowers/
+
+# Secrets (keep the example file)
+.env
+.env.*
+!.env.example
+
+# Test output
+coverage/
+blob-report/
+playwright/.cache/
+
+# Agent and local tooling
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+.superpowers/
+.playwright-mcp/
+
+# Misc
+*.tsbuildinfo
+*.log
