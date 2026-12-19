@@ -50,6 +50,6 @@ describe('crawler files', () => {
     const robots = read('robots.txt').toString('utf8');
     expect(robots).toMatch(/^User-agent: \*$/m);
     expect(robots).not.toMatch(/^Disallow: \/\s*$/m);
-    expect(robots).toMatch(new RegExp(`^Sitemap: ${SITE}/sitemap\\.xml$`, 'm'));
+    expect(robots.split('\n')).toContain(`Sitemap: ${SITE}/sitemap.xml`);
   });
 });
