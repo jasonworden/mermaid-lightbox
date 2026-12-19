@@ -24,6 +24,12 @@ Vue from `node_modules/`. The pages are copied unchanged; their `../dist/` and
 
 A page that loads a new file needs that file added to `scripts/build-demo.mjs`.
 
+Beside the pages are the files for link previews and crawlers: `og-card.png`, the 1200×630 share
+card both pages link in `og:image` (drawn with merfolk-js/brand's card layout); the merfolk-js
+favicon set; and `robots.txt` and `sitemap.xml`. A new page needs its address added to
+`sitemap.xml`; `test/demo.test.ts` checks that the sitemap lists exactly the pages' canonical
+addresses.
+
 ## Why there's no docs site
 
 The [README](../README.md) is the documentation, and the site links to it (Docs, in the header)

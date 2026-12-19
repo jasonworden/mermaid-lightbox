@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The demo pages moved to <https://mermaid-lightbox.merfolkjs.com/>. The old address redirects there.
+- The demo pages have a share card for link previews, the merfolk-js favicon, clearer titles, and a `robots.txt` and sitemap.
 
 ## 0.9.0
 

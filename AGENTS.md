@@ -70,3 +70,12 @@ and 12, Chromium, Firefox and WebKit) in `e2e/`, and benchmarks in `bench/`.
   `id-token: write`, and never fix a failed release by adding a token. See
   [RELEASING.md](RELEASING.md).
 - **Keep the library dependency-free** and inside its size budgets.
+- **The demo pages are the project's website.** `demo/` is published to
+  <https://mermaid-lightbox.merfolkjs.com/> on every push to `main`
+  ([demo/README.md](demo/README.md)). Each page keeps its search and
+  link-preview tags: a title, a description, a canonical link, and `og:` tags
+  with the share card (`demo/og-card.png`, drawn with merfolk-js/brand's card
+  layout) and its size and alt text. A new page needs those tags, its address
+  in `demo/sitemap.xml`, and its file in `scripts/build-demo.mjs`;
+  `test/demo.test.ts` checks the tags, the icons and the sitemap. The favicon
+  set is copied from merfolk-js/brand, as its BRAND.md says for this project.
