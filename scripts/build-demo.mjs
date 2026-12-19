@@ -15,6 +15,16 @@ const COPIES = [
   ['demo/vue.html', 'vue.html'],
   ['demo/demo.css', 'demo.css'],
   ['demo/landscape.svg', 'landscape.svg'],
+  // Link previews, icons and crawler files: the share card, the merfolk-js favicon set, and
+  // robots.txt and the sitemap, which only work at the site root.
+  ...[
+    'og-card.png',
+    'favicon.svg',
+    'favicon.ico',
+    'apple-touch-icon.png',
+    'robots.txt',
+    'sitemap.xml',
+  ].map((file) => [`demo/${file}`, file]),
   ['dist/mermaid-lightbox.js', 'dist/mermaid-lightbox.js'],
   ['dist/style.css', 'dist/style.css'],
   [
